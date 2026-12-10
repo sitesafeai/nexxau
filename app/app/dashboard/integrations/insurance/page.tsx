@@ -54,14 +54,14 @@ export default function InsuranceSettingsPage() {
               View & Request Insurance Coverage Updates
             </h1>
             <p className="text-sm text-slate-300">
-              Coverage is centrally administered by the SiteSafe insurance desk. You can
+              Coverage is centrally administered by the Nexxau insurance desk. You can
               review program details, download certificates, and request changes. All carrier
               connections remain secured by the super-admin team.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 text-xs text-slate-400">
             <p className="font-semibold text-slate-200">Need immediate proof?</p>
-            <p>Contact insurance@sitesafe.ai or call (555) 010-4242 for rush endorsements.</p>
+            <p>Contact support@nexxau.com for rush endorsements.</p>
           </div>
         </div>
       </section>
@@ -88,7 +88,7 @@ export default function InsuranceSettingsPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
           <h3 className="text-lg font-semibold text-white">Certificates & Proof</h3>
           <p className="mt-2 text-sm text-slate-400">
-            Request COIs and endorsements directly from the SiteSafe insurance desk. Uploaded
+            Request COIs and endorsements directly from the Nexxau insurance desk. Uploaded
             proof of compliance appears below.
           </p>
           <div className="mt-4 space-y-3">
@@ -120,7 +120,7 @@ export default function InsuranceSettingsPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
           <h3 className="text-lg font-semibold text-white">Covered Worksites</h3>
           <p className="mt-2 text-sm text-slate-400">
-            Coverage applies to active worksites connected to SiteSafe. Archived sites are
+            Coverage applies to active worksites connected to Nexxau. Archived sites are
             retained for seven years for claims history and audit purposes.
           </p>
           <div className="mt-4 space-y-3">
@@ -158,7 +158,7 @@ export default function InsuranceSettingsPage() {
           <h3 className="text-lg font-semibold text-white">Request Update</h3>
           <p className="mt-2 text-sm text-slate-400">
             Need to add a project, adjust limits, or request an endorsement? Leave a note for
-            the SiteSafe insurance desk.
+            the Nexxau insurance desk.
           </p>
           <div className="mt-4 space-y-3">
             <textarea

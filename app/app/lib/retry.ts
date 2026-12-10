@@ -1,5 +1,5 @@
 /**
- * Retry Utility for SiteSafe
+ * Retry Utility for Nexxau
  * 
  * Provides retry logic with exponential backoff for:
  * - Database operations

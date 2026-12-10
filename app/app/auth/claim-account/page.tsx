@@ -182,7 +182,7 @@ function ClaimAccountPageContent() {
         <div className="bg-slate-800/50 backdrop-blur rounded-2xl p-8 max-w-md w-full border border-green-700">
           <div className="flex flex-col items-center gap-4">
             <CheckCircle className="h-20 w-20 text-green-500" />
-            <h2 className="text-3xl font-bold text-white">Welcome to SiteSafe!</h2>
+            <h2 className="text-3xl font-bold text-white">Welcome to Nexxau!</h2>
             <p className="text-gray-300 text-center">
               Your account has been created successfully.
             </p>
@@ -225,7 +225,7 @@ function ClaimAccountPageContent() {
                   <Shield className="h-12 w-12 text-blue-400" />
                 </div>
               </div>
-              <h1 className="text-3xl font-bold text-white mb-2">Welcome to SiteSafe!</h1>
+              <h1 className="text-3xl font-bold text-white mb-2">Welcome to Nexxau!</h1>
               <p className="text-gray-400">
                 Complete your account setup to get started
               </p>
@@ -398,12 +398,12 @@ function ClaimAccountPageContent() {
                 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">1. Acceptance of Terms</h4>
                 <p>
-                  By accessing and using SiteSafe ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these Terms of Service, please do not use the Service.
+                  By accessing and using Nexxau ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these Terms of Service, please do not use the Service.
                 </p>
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">2. Use of Service</h4>
                 <p>
-                  SiteSafe is an AI-powered construction safety monitoring system designed to detect safety violations, manage compliance, and improve workplace safety. You agree to use the Service only for lawful purposes and in accordance with these Terms.
+                  Nexxau is an AI-powered construction safety monitoring system designed to detect safety violations, manage compliance, and improve workplace safety. You agree to use the Service only for lawful purposes and in accordance with these Terms.
                 </p>
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">3. User Responsibilities</h4>
@@ -417,7 +417,7 @@ function ClaimAccountPageContent() {
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">4. AI Detection Disclaimer</h4>
                 <p className="bg-yellow-900/20 border-l-4 border-yellow-500 p-4 rounded">
-                  <strong className="text-yellow-400">IMPORTANT:</strong> While SiteSafe uses advanced AI technology to detect safety violations, the system should be used as a supplementary tool only. Human oversight and judgment are required. SiteSafe does not replace proper safety training, equipment, or protocols. Users are responsible for ensuring compliance with all safety regulations.
+                  <strong className="text-yellow-400">IMPORTANT:</strong> While Nexxau uses advanced AI technology to detect safety violations, the system should be used as a supplementary tool only. Human oversight and judgment are required. Nexxau does not replace proper safety training, equipment, or protocols. Users are responsible for ensuring compliance with all safety regulations.
                 </p>
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">5. Data Collection & Usage</h4>
@@ -446,12 +446,12 @@ function ClaimAccountPageContent() {
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">8. Limitation of Liability</h4>
                 <p>
-                  SiteSafe and its affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use or inability to use the Service, including but not limited to workplace accidents, injuries, or property damage.
+                  Nexxau and its affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use or inability to use the Service, including but not limited to workplace accidents, injuries, or property damage.
                 </p>
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">9. Intellectual Property</h4>
                 <p>
-                  All content, features, and functionality of the Service are owned by SiteSafe and are protected by copyright, trademark, and other intellectual property laws.
+                  All content, features, and functionality of the Service are owned by Nexxau and are protected by copyright, trademark, and other intellectual property laws.
                 </p>
 
                 <h4 className="text-lg font-semibold text-white mt-6 mb-3">10. Account Termination</h4>
@@ -468,14 +468,14 @@ function ClaimAccountPageContent() {
                 <p>
                   For questions about these Terms or Privacy Policy, contact us at:
                   <br />
-                  Email: <a href="mailto:legal@sitesafe.ai" className="text-blue-400 hover:text-blue-300">legal@sitesafe.ai</a>
+                  Email: <a href="mailto:support@nexxau.com" className="text-blue-400 hover:text-blue-300">support@nexxau.com</a>
                   <br />
-                  Support: <a href="mailto:support@sitesafe.ai" className="text-blue-400 hover:text-blue-300">support@sitesafe.ai</a>
+                  Support: <a href="mailto:support@nexxau.com" className="text-blue-400 hover:text-blue-300">support@nexxau.com</a>
                 </p>
 
                 <div className="mt-8 pt-6 border-t border-gray-700">
                   <p className="text-center text-gray-400 text-sm">
-                    © {new Date().getFullYear()} SiteSafe. All rights reserved.
+                    © {new Date().getFullYear()} Nexxau. All rights reserved.
                   </p>
                 </div>
               </div>

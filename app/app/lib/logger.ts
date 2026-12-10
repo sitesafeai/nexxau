@@ -1,5 +1,5 @@
 /**
- * Structured Logging Service for SiteSafe
+ * Structured Logging Service for Nexxau
  * 
  * Provides consistent, structured logging across the application
  * with support for different log levels and contexts.

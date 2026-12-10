@@ -1,5 +1,5 @@
 /**
- * Graceful Shutdown Handler for SiteSafe
+ * Graceful Shutdown Handler for Nexxau
  * 
  * Ensures proper cleanup of resources and connections before process termination
  * to prevent data loss and maintain system integrity.

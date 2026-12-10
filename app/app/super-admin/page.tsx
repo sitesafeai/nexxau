@@ -139,7 +139,7 @@ async function downloadSitesafeReportPdf(options: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('SiteSafe', margin, y);
+  doc.text('Nexxau', margin, y);
   y += 26;
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
@@ -2456,7 +2456,7 @@ function SuperAdminDashboardPageContent() {
       return (
         <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-slate-800/60 bg-slate-900/60">
           <Loader2 className="h-10 w-10 animate-spin text-blue-400" />
-          <p className="mt-4 text-sm text-slate-300">Loading SiteSafe control tower...</p>
+          <p className="mt-4 text-sm text-slate-300">Loading Nexxau control tower...</p>
         </div>
       );
     }
@@ -2700,7 +2700,7 @@ function SuperAdminDashboardPageContent() {
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400">SiteSafe</p>
+              <p className="text-xs uppercase tracking-wider text-slate-400">Nexxau</p>
               <h1 className="text-lg font-semibold text-white">Global Control Tower</h1>
             </div>
           </div>
@@ -6962,7 +6962,7 @@ function UsersRolesSection({
       {
         role: 'SUPER_ADMIN',
         audience: 'Internal',
-        description: 'Full platform control. Reserved for SiteSafe core team.',
+        description: 'Full platform control. Reserved for Nexxau core team.',
       },
       {
         role: 'COMPANY_ADMIN',
@@ -10559,7 +10559,7 @@ function IntegrationDrawer({
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <a
-            href={`mailto:insurance@sitesafe.ai?subject=Insurance%20update%20for%20${encodeURIComponent(
+            href={`mailto:support@nexxau.com?subject=Insurance%20update%20for%20${encodeURIComponent(
               company.name
             )}`}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/50 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-200 transition hover:bg-blue-500/20"

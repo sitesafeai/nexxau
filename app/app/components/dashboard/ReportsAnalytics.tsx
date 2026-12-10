@@ -163,7 +163,7 @@ export default function ReportsAnalytics({ siteFilter }: ReportsAnalyticsProps) 
     // PDF: downloadable HTML the user can open and Print → Save as PDF
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Custom report</title>
 <style>body{font-family:system-ui,sans-serif;padding:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:left}</style></head><body>
-<h1>SiteSafe — Custom report (print to PDF)</h1>
+<h1>Nexxau — Custom report (print to PDF)</h1>
 <p><strong>Worksite ID:</strong> ${effectiveWorksiteId ?? '—'}</p>
 <p><strong>Range:</strong> ${start} → ${end}</p>
 <p><strong>Metrics:</strong> ${selectedMetrics.join(', ')}</p>

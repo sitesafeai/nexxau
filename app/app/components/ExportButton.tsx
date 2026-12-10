@@ -171,7 +171,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({
         const link = document.createElement('a');
         link.href = url;
         
-        const filename = `sitesafe-report-${siteId || 'all-sites'}-${new Date().toISOString().split('T')[0]}.${exportOptions.format === 'excel' ? 'xls' : 'csv'}`;
+        const filename = `nexxau-report-${siteId || 'all-sites'}-${new Date().toISOString().split('T')[0]}.${exportOptions.format === 'excel' ? 'xls' : 'csv'}`;
         link.download = filename;
         
         document.body.appendChild(link);
