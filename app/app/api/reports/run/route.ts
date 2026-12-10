@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/lib/auth';
+import { normalizeRole } from '@/app/lib/roles';
 
 // POST /api/reports/run — fetch data and return JSON; client generates the file
 export async function POST(request: NextRequest) {
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email || '' },
-      select: { id: true, name: true },
+      select: { id: true, name: true, companyId: true },
     });
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
@@ -35,9 +36,49 @@ export async function POST(request: NextRequest) {
     if (scope.to)   dateFilter.lte = new Date(scope.to);
     const hasDates = Object.keys(dateFilter).length > 0;
 
-    const worksiteFilter = scope.worksiteIds?.length > 0
-      ? { worksiteId: { in: scope.worksiteIds } }
-      : {};
+    // ── Tenant scoping ─────────────────────────────────────────────────────────
+    // This route used to trust scope.worksiteIds from the browser, and with an empty
+    // list it returned EVERY company's alerts. USER/AUDIT returned every user in the
+    // database (names, emails, IPs). Now: you only ever get sites you can access.
+    const role = normalizeRole((session.user as { role?: string }).role);
+    const isSuperAdmin = role === 'SUPER_ADMIN';
+    const isCompanyAdmin = role === 'COMPANY_ADMIN';
+
+    let allowedIds: string[] | null = null; // null = super admin, everything
+    if (!isSuperAdmin) {
+      const [byCompany, byAccess] = await Promise.all([
+        user.companyId
+          ? prisma.worksite.findMany({ where: { companyId: user.companyId }, select: { id: true } })
+          : Promise.resolve([] as { id: string }[]),
+        prisma.worksiteUser.findMany({ where: { userId: user.id }, select: { worksiteId: true } }),
+      ]);
+      allowedIds = [...new Set([...byCompany.map((w) => w.id), ...byAccess.map((w) => w.worksiteId)])];
+    }
+
+    const requested: string[] = Array.isArray(scope.worksiteIds) ? scope.worksiteIds.filter(Boolean) : [];
+    let siteIds: string[] | null;
+    if (allowedIds === null) {
+      siteIds = requested.length ? requested : null;
+    } else {
+      siteIds = requested.length ? requested.filter((id) => allowedIds!.includes(id)) : allowedIds;
+      if (requested.length && siteIds.length === 0) {
+        return NextResponse.json({ success: false, error: 'Worksite not found' }, { status: 404 });
+      }
+    }
+    const worksiteFilter = siteIds ? { worksiteId: { in: siteIds } } : {};
+
+    // People-data reports are admin-only, and scoped to the admin's own people.
+    if (!isSuperAdmin && !isCompanyAdmin && entities.some((e) => e === 'USER' || e === 'AUDIT')) {
+      return NextResponse.json({ success: false, error: 'Only company admins can export user reports' }, { status: 403 });
+    }
+    const userScope = isSuperAdmin
+      ? {}
+      : {
+          OR: [
+            ...(user.companyId ? [{ companyId: user.companyId }] : []),
+            { worksiteAccess: { some: { worksiteId: { in: siteIds ?? [] } } } },
+          ],
+        };
 
     let data: any[] = [];
 
@@ -49,6 +90,7 @@ export async function POST(request: NextRequest) {
             where: {
               ...worksiteFilter,
               ...(hasDates ? { createdAt: dateFilter } : {}),
+              status: { not: 'ARCHIVED' }, // archived = hidden test/junk data
             },
             include: {
               camera:   { select: { id: true, name: true } },
@@ -79,6 +121,7 @@ export async function POST(request: NextRequest) {
             where: {
               ...worksiteFilter,
               ...(hasDates ? { createdAt: dateFilter } : {}),
+              status: { not: 'ARCHIVED' }, // archived = hidden test/junk data
             },
             include: {
               camera:   { select: { id: true, name: true } },
@@ -146,6 +189,7 @@ export async function POST(request: NextRequest) {
         case 'USER': {
           // Per-user activity summary: join user record with their audit log stats
           const users = await prisma.user.findMany({
+            where: userScope as any,
             select: { id: true, name: true, email: true, role: true, lastLogin: true, createdAt: true },
             orderBy: { lastLogin: 'desc' },
           });
@@ -208,6 +252,7 @@ export async function POST(request: NextRequest) {
           const rows = await prisma.auditLog.findMany({
             where: {
               action: { in: USER_ACTIVITY_ACTIONS },
+              ...(isSuperAdmin ? {} : { user: userScope as any }),
               ...(hasDates ? { createdAt: dateFilter } : {}),
             },
             include: { user: { select: { id: true, name: true, email: true } } },
