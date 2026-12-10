@@ -354,7 +354,7 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    const resolvedAlerts = alerts.filter(a => a.status === 'RESOLVED');
+    const resolvedAlerts = alerts.filter(a => a.status === 'RESOLVED' || a.status === 'CONFIRMED');
     // "Pending" = still needs a human. False positives/archived are closed, not pending.
     const openSet = new Set<string>(OPEN_ALERT_STATUSES as readonly string[]);
     const pendingAlerts = alerts.filter(a => openSet.has(String(a.status)));

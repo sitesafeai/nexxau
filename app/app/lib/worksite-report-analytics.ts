@@ -475,7 +475,7 @@ export async function getWorksiteReportAnalyticsData(
     where: {
       worksite: worksiteWhere,
       createdAt: { gte: dateFrom, lte: dateTo },
-      status: 'RESOLVED',
+      status: { in: ['RESOLVED', 'CONFIRMED'] },
       resolvedAt: { not: null },
     },
     select: {

@@ -9,7 +9,7 @@
  *
  * Definitions (keep these in sync with the tooltips in the UI):
  *  - openAlerts      : status ACTIVE, ACKNOWLEDGED or ESCALATED (needs a human)
- *  - resolved30d     : alerts moved to RESOLVED in the last 30 days
+ *  - resolved30d     : alerts closed (RESOLVED or CONFIRMED) in the last 30 days
  *  - violations24h   : alerts created in the last 24h, minus false positives
  *  - avgResolveMin   : mean minutes from alert creation to resolution, last 30 days
  *  - safetyScore     : latest SafetyScore row if calculated in the last 2 days,
@@ -85,7 +85,7 @@ export async function getSiteKpis(worksiteIds: string[]): Promise<Map<string, Si
     }),
     prisma.alert.groupBy({
       by: ['worksiteId'],
-      where: { ...inSites, status: 'RESOLVED' as any, resolvedAt: { gte: d30 } },
+      where: { ...inSites, status: { in: ['RESOLVED', 'CONFIRMED'] } as any, resolvedAt: { gte: d30 } },
       _count: { _all: true },
     }),
     prisma.alert.groupBy({
@@ -105,7 +105,7 @@ export async function getSiteKpis(worksiteIds: string[]): Promise<Map<string, Si
       WHERE "worksiteId" = ANY(${ids})
         AND "resolvedAt" IS NOT NULL
         AND "resolvedAt" >= ${d30}
-        AND "status" = 'RESOLVED'
+        AND "status" IN ('RESOLVED', 'CONFIRMED')
       GROUP BY "worksiteId"`.catch(() => []),
     prisma.safetyScore
       .findMany({

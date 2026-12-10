@@ -152,16 +152,30 @@ export async function POST(request: NextRequest) {
               ...worksiteFilter,
               ...(hasDates ? { timestamp: dateFilter } : {}),
             },
-            include: { camera: { select: { id: true, name: true } } },
+            include: {
+              camera: { select: { id: true, name: true, worksite: { select: { name: true } } } },
+            },
             orderBy: { timestamp: 'desc' },
             take: 10000,
           });
+          const LABEL: Record<string, string> = {
+            no_vest: 'No safety vest', vest: 'Safety vest', no_helmet: 'No hard hat',
+            helmet: 'Hard hat', person_detected: 'Person',
+          };
+          // Same column names as ALERT rows, so a combined report (alerts + detections)
+          // is one clean table instead of detection rows with only an id and a camera.
           data.push(...rows.map(d => ({
-            id:             d.id,
-            detectedAt:     d.timestamp?.toISOString() ?? '',
-            violationType:  d.type,
-            confidence:     d.confidence,
-            camera:         d.camera?.name ?? '',
+            id:          d.id,
+            type:        'Detection',
+            title:       LABEL[d.type] ?? d.type,
+            description: `${LABEL[d.type] ?? d.type} detected (${Math.round((Number(d.confidence) || 0) * 100)}% confidence)`,
+            severity:    '',
+            status:      'LOGGED',
+            createdAt:   d.timestamp?.toISOString() ?? '',
+            resolvedAt:  '',
+            camera:      d.camera?.name ?? '',
+            worksite:    (d.camera as any)?.worksite?.name ?? '',
+            rule:        '',
           })));
           break;
         }
@@ -298,6 +312,11 @@ export async function POST(request: NextRequest) {
           }
         })
       );
+    }
+
+    // Combined alert+detection report: label each row so the reader can tell them apart
+    if (entities.includes('DETECTION') && entities.some((e) => e === 'ALERT' || e === 'INCIDENT')) {
+      data = data.map((r) => ('type' in r ? r : { id: r.id, type: 'Alert', ...r }));
     }
 
     // Field projection (only if spec fields actually exist in the data)

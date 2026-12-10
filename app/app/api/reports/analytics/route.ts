@@ -21,6 +21,10 @@ export async function GET(request: NextRequest) {
     const worksiteId = searchParams.get('worksiteId');
     const daysRaw = searchParams.get('days') || '30';
     const days = Math.min(365, Math.max(1, parseInt(daysRaw, 10) || 30));
+    // Viewer's timezone (JS getTimezoneOffset, e.g. 300 for EST). Without it, peak hour
+    // and per-day buckets were in server UTC — a 12:08am alert showed up at "5am".
+    const tzOffsetMin = Math.max(-840, Math.min(840, parseInt(searchParams.get('tz') || '0', 10) || 0));
+    const local = (d: Date | string) => new Date(new Date(d).getTime() - tzOffsetMin * 60000);
 
     if (!worksiteId) {
       return NextResponse.json({ success: false, error: 'worksiteId is required' }, { status: 400 });
@@ -55,7 +59,7 @@ export async function GET(request: NextRequest) {
         select: { name: true, worksiteName: true },
       }),
       prisma.alert.findMany({
-        where: { worksiteId, createdAt: { gte: dateFrom, lte: dateTo } },
+        where: { worksiteId, createdAt: { gte: dateFrom, lte: dateTo }, status: { not: 'ARCHIVED' } },
         select: {
           id: true,
           title: true,
@@ -70,7 +74,7 @@ export async function GET(request: NextRequest) {
         orderBy: { createdAt: 'desc' },
       }),
       prisma.alert.count({
-        where: { worksiteId, createdAt: { gte: prevDateFrom, lte: prevDateTo } },
+        where: { worksiteId, createdAt: { gte: prevDateFrom, lte: prevDateTo }, status: { not: 'ARCHIVED' } },
       }),
     ]);
 
@@ -79,7 +83,7 @@ export async function GET(request: NextRequest) {
     // ── Alert volume by day (every day in the selected range, 0-filled) ────────
     const dayMap = new Map<string, number>();
     for (const a of alerts) {
-      const d = new Date(a.createdAt).toISOString().split('T')[0];
+      const d = local(a.createdAt).toISOString().split('T')[0];
       dayMap.set(d, (dayMap.get(d) ?? 0) + 1);
     }
     const alertVolumeByDay: { date: string; label: string; count: number }[] = [];
@@ -99,7 +103,7 @@ export async function GET(request: NextRequest) {
     // ── Alerts by hour ───────────────────────────────────────────────────────
     const hourMap = new Map<number, number>();
     for (const a of alerts) {
-      const h = new Date(a.createdAt).getHours();
+      const h = local(a.createdAt).getUTCHours();
       hourMap.set(h, (hourMap.get(h) ?? 0) + 1);
     }
     const alertsByHour = Array.from({ length: 24 }, (_, h) => ({
@@ -126,7 +130,8 @@ export async function GET(request: NextRequest) {
     }));
 
     // ── Resolution stats ─────────────────────────────────────────────────────
-    const resolvedAlerts = alerts.filter(a => a.status === 'RESOLVED' && a.resolvedAt);
+    // RESOLVED and CONFIRMED (supervisor confirmed the violation and closed it) are both closed.
+    const resolvedAlerts = alerts.filter(a => (a.status === 'RESOLVED' || a.status === 'CONFIRMED') && a.resolvedAt);
     const resolutionMinutes = resolvedAlerts
       .map(a => (new Date(a.resolvedAt!).getTime() - new Date(a.createdAt).getTime()) / 60000)
       .filter(m => m > 0);
@@ -134,7 +139,7 @@ export async function GET(request: NextRequest) {
 
     const resolved     = resolvedAlerts.length;
     const falsePositive = alerts.filter(a => a.status === 'FALSE_POSITIVE').length;
-    const active       = alerts.filter(a => a.status === 'ACTIVE').length;
+    const active       = alerts.filter(a => ['ACTIVE', 'ACKNOWLEDGED', 'ESCALATED'].includes(String(a.status))).length;
 
     const resolutionStats = {
       total,

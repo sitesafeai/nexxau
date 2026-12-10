@@ -43,18 +43,43 @@ function triggerDownload(content: string, fileName: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+/* ─── Human-friendly export formatting (CSV / Excel / PDF; JSON stays raw) ── */
+// Union of keys across all rows — combined reports have rows with different shapes.
+function allHeaders(rows: any[]): string[] {
+  const seen = new Set<string>();
+  for (const r of rows) for (const k of Object.keys(r)) seen.add(k);
+  return [...seen];
+}
+const HEADER_OVERRIDES: Record<string, string> = { id: 'ID', lastIp: 'Last IP', ipAddress: 'IP Address' };
+function prettyHeader(key: string): string {
+  if (HEADER_OVERRIDES[key]) return HEADER_OVERRIDES[key];
+  return key
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+function prettyCell(v: any): any {
+  if (typeof v === 'string' && ISO_RE.test(v)) {
+    return new Date(v).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+    });
+  }
+  return v;
+}
+
 function toCSV(rows: any[]): string {
   if (!rows.length) return 'No data for this period.\n';
-  const headers = Object.keys(rows[0]);
+  const keys = allHeaders(rows);
   const esc = (v: any) => { const s = v == null ? '' : String(v); return s.includes(',') || s.includes('\n') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s; };
-  return [headers.join(','), ...rows.map(r => headers.map(h => esc(r[h])).join(','))].join('\n');
+  return [keys.map(prettyHeader).map(esc).join(','), ...rows.map(r => keys.map(h => esc(prettyCell(r[h]))).join(','))].join('\n');
 }
 
 function toSpreadsheetML(rows: any[], sheetName: string): string {
   const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const headers = rows.length ? Object.keys(rows[0]) : [];
-  const headerRow = `<Row>${headers.map(h => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${esc(h)}</Data></Cell>`).join('')}</Row>`;
-  const dataRows  = rows.map(r => `<Row>${headers.map(h => `<Cell><Data ss:Type="${typeof r[h] === 'number' ? 'Number' : 'String'}">${esc(r[h])}</Data></Cell>`).join('')}</Row>`).join('\n');
+  const headers = allHeaders(rows);
+  const headerRow = `<Row>${headers.map(h => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${esc(prettyHeader(h))}</Data></Cell>`).join('')}</Row>`;
+  const dataRows  = rows.map(r => `<Row>${headers.map(h => `<Cell><Data ss:Type="${typeof r[h] === 'number' ? 'Number' : 'String'}">${esc(prettyCell(r[h]))}</Data></Cell>`).join('')}</Row>`).join('\n');
   return `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
   <Styles><Style ss:ID="hdr"><Font ss:Bold="1"/></Style></Styles>
@@ -63,7 +88,7 @@ function toSpreadsheetML(rows: any[], sheetName: string): string {
 }
 
 function openPrintWindow(rows: any[], meta: { reportName: string; generatedAt: string; dateRange?: any }) {
-  const headers = rows.length ? Object.keys(rows[0]) : [];
+  const headers = allHeaders(rows);
   const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const fromLabel = meta.dateRange?.from ? new Date(meta.dateRange.from).toLocaleDateString() : '';
   const toLabel   = meta.dateRange?.to   ? new Date(meta.dateRange.to).toLocaleDateString()   : '';
@@ -77,7 +102,7 @@ footer{margin-top:16px;font-size:9px;color:#94a3b8;border-top:1px solid #e2e8f0;
 @media print{body{padding:12px}@page{margin:1cm;size:A4 landscape}}</style></head>
 <body><header><div><h1>${esc(meta.reportName)}</h1><p>${fromLabel && toLabel ? `${fromLabel} – ${toLabel}` : ''}</p></div><div class="brand">NEXXAU</div></header>
 ${rows.length === 0 ? '<p style="text-align:center;padding:40px;color:#64748b">No data for this period.</p>'
-  : `<table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+  : `<table><thead><tr>${headers.map(h => `<th>${esc(prettyHeader(h))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${esc(prettyCell(r[h]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 <footer><span>${rows.length} row${rows.length !== 1 ? 's' : ''}</span><span>Generated ${new Date(meta.generatedAt).toLocaleString()}</span></footer>
 <script>window.onload=function(){window.print()}</script></body></html>`;
   const win = window.open('', '_blank', 'width=1100,height=800');

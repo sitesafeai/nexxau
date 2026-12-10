@@ -90,7 +90,7 @@ export default function WorksiteAnalyticsCharts({
     if (!siteFilter) { setLoading(false); return; }
     try {
       setLoading(true);
-      const res  = await fetch(`/api/reports/analytics?worksiteId=${siteFilter}&days=${trendDays}`);
+      const res  = await fetch(`/api/reports/analytics?worksiteId=${siteFilter}&days=${trendDays}&tz=${new Date().getTimezoneOffset()}`);
       const json = await res.json();
       if (!json.success) {
         console.error('[WorksiteAnalyticsCharts] API error:', res.status, json.error);
@@ -203,7 +203,7 @@ export default function WorksiteAnalyticsCharts({
           <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">
             Alerts<InfoTooltip text="Active alerts raised in this period. An alert is created when YOLO detects a violation matching one of your custom rules. Only ACTIVE (unresolved) alerts are counted here." />
           </p>
-          <p className="text-2xl font-bold text-white">{loading ? '…' : (periodTotals.activeAlerts ?? periodTotals.alerts)}</p>
+          <p className="text-2xl font-bold text-white">{loading ? '…' : periodTotals.alerts}</p>
           {!loading && periodComparison && (
             <div className="flex items-center gap-1.5 mt-1">
               <ChangeChip pct={periodComparison.alertChangePct} invert />
