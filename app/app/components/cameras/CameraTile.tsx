@@ -30,6 +30,9 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
   const [overlayOn, setOverlayOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<any>(null);
+  const retryRef = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startHlsRef = useRef<((url: string) => void) | null>(null);
 
   const { stream, hlsUrl, streamState, forceReconnect } = useGo2RTCStream({
     cameraId: camera.id,
@@ -78,7 +81,20 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
         hls.loadSource(url);
         hls.attachMedia(videoRef.current);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          retryRef.current = 0;
           videoRef.current?.play().catch(() => {});
+        });
+        // If the page loaded before the camera started publishing, the playlist 404s and
+        // hls.js gives up for good — the tile stayed black until a manual refresh. Retry
+        // fatal errors with backoff (3s, 6s … capped at 15s) until the stream appears.
+        hls.on(Hls.Events.ERROR, (_e: unknown, data: { fatal?: boolean }) => {
+          if (!data?.fatal) return;
+          hls.destroy();
+          if (hlsRef.current === hls) hlsRef.current = null;
+          const delay = Math.min(15000, 3000 * Math.max(1, retryRef.current + 1));
+          retryRef.current += 1;
+          if (retryTimer.current) clearTimeout(retryTimer.current);
+          retryTimer.current = setTimeout(() => startHlsRef.current?.(url), delay);
         });
       } else if (videoRef.current.canPlayType('application/vnd.apple.mpegurl')) {
         // Safari native HLS — seek to live edge on load
@@ -92,11 +108,29 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
     });
   }, []);
 
+  startHlsRef.current = startHls;
+
   useEffect(() => {
     if (!hlsUrl) return;
     startHls(hlsUrl);
-    return () => { hlsRef.current?.destroy(); hlsRef.current = null; };
+    return () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      hlsRef.current?.destroy();
+      hlsRef.current = null;
+    };
   }, [hlsUrl, startHls]);
+
+  // Camera just came online (detector started seeing frames) → restart the player now
+  // instead of waiting for the next backoff tick.
+  const wasOnline = useRef(camera.isOnline === true);
+  useEffect(() => {
+    const nowOnline = camera.isOnline === true;
+    if (nowOnline && !wasOnline.current && hlsUrl) {
+      retryRef.current = 0;
+      startHls(hlsUrl);
+    }
+    wasOnline.current = nowOnline;
+  }, [camera.isOnline, hlsUrl, startHls]);
 
   // On tab return: snap to live edge instead of restarting from scratch.
   // Only do a full restart if the HLS instance died while the tab was hidden.

@@ -28,6 +28,21 @@ export default function CamerasTab({ selectedSite, currentUser }: CamerasTabProp
       })
       .catch(() => setCameras([]))
       .finally(() => setLoading(false));
+
+    // Background refresh so online/offline updates without a page reload.
+    const siteId = selectedSite.id;
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      fetch(`/api/cameras?worksiteId=${siteId}`, { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const list = Array.isArray(data) ? data : data?.data ?? data?.cameras ?? [];
+          if (Array.isArray(list)) setCameras(list);
+        })
+        .catch(() => {});
+    }, 15_000);
+    return () => clearInterval(t);
   }, [selectedSite?.id]);
 
   if (!selectedSite) {

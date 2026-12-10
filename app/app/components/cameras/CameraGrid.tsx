@@ -34,8 +34,21 @@ export default function CameraGrid({
     setCameras((prev) => {
       const prevIds = prev.map((c) => c.id).join('|');
       const nextIds = initialCameras.map((c) => c.id).join('|');
-      if (prevIds === nextIds) return prev;
-      return initialCameras;
+      if (prevIds !== nextIds) return initialCameras;
+      // Same cameras: merge fresh fields (isOnline/status) from the parent's polling so
+      // the dot and player react when a camera comes online, without remounting tiles.
+      const byId = new Map(initialCameras.map((c) => [c.id, c]));
+      let changed = false;
+      const next = prev.map((c) => {
+        const f = byId.get(c.id) as any;
+        if (!f) return c;
+        if ((c as any).isOnline !== f.isOnline || c.status !== f.status) {
+          changed = true;
+          return { ...c, isOnline: f.isOnline, status: f.status };
+        }
+        return c;
+      });
+      return changed ? next : prev;
     });
   }, [worksiteId, initialCameras]);
 
