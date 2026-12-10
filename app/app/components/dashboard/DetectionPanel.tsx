@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { isCompliancePass } from '@/app/lib/detection-classes';
+import { isCompliancePass, RELEASED_CLASS_IDS } from '@/app/lib/detection-classes';
 
 type CameraItem = {
   name: string;
@@ -111,7 +111,10 @@ export default function DetectionPanel({ siteId, cameras }: DetectionPanelProps)
         if (!response.ok) return;
         const payload = (await response.json()) as ApiResponse;
         if (cancelled) return;
-        setDetections(payload.detections ?? []);
+        // Only show classes we sell (RELEASED_CLASS_IDS). Mask/goggles/etc. are raw model
+        // output we haven't validated — showing "No Mask 41%" to a customer who didn't buy
+        // mask detection just looks like noise.
+        setDetections((payload.detections ?? []).filter((d) => RELEASED_CLASS_IDS.has(d.type)));
         setViolations(payload.violations ?? []);
         setCamerasDb(payload.cameras ?? []);
         setFetchedAt(payload.fetchedAt ?? new Date().toISOString());

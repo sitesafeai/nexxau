@@ -17,7 +17,7 @@
 set -u
 
 # ── Config ────────────────────────────────────────────────────────────────────
-SOURCE="${1:-${SOURCE:-rtsp://10.0.0.244/stream}}"
+SOURCE="${1:-${SOURCE:-rtsp://10.0.0.22:554/stream}}"
 
 # The path segment MUST be the camera's mediamtxPath or its database id.
 # /api/cameras/stream-event matches $MTX_PATH against mediamtxPath OR id — get it
