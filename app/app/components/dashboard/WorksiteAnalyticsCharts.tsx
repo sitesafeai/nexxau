@@ -3,6 +3,18 @@
 import { useState, useEffect, useCallback } from 'react';
 
 // ── Types (mirroring worksite-report-analytics.ts) ───────────────────────────
+
+/** Raw detector class ids (no_vest) → words a customer reads ("No safety vest"). */
+const TYPE_LABELS: Record<string, string> = {
+  no_vest: 'No safety vest', vest: 'Safety vest', no_helmet: 'No hard hat',
+  helmet: 'Hard hat', person_detected: 'Person detected',
+};
+function prettyType(t: string | null | undefined): string {
+  if (!t) return 'Unknown';
+  if (TYPE_LABELS[t]) return TYPE_LABELS[t];
+  return t.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
 type TrendPoint            = { date: string; label: string; safetyScore: number };
 type AlertVolumePoint      = { date: string; label: string; count: number };
 type AlertHourPoint        = { hour: number; label: string; count: number };
@@ -272,7 +284,7 @@ export default function WorksiteAnalyticsCharts({
               </div>
               <div className="flex h-full items-end justify-between gap-px sm:gap-0.5">
                 {safetyPoints.map((p, i) => (
-                  <div key={`${p.date}-${i}`} className="flex min-w-0 flex-1 flex-col items-center justify-end">
+                  <div key={`${p.date}-${i}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                     <div
                       title={`${p.date}\nScore: ${p.safetyScore.toFixed(1)}`}
                       className="w-full min-w-[4px] rounded-t bg-gradient-to-t from-blue-500/60 to-blue-400/25 hover:from-blue-400/80 transition"
@@ -319,7 +331,7 @@ export default function WorksiteAnalyticsCharts({
                     ? 'bg-gradient-to-t from-amber-500/70 to-amber-400/30'
                     : 'bg-gradient-to-t from-emerald-500/60 to-emerald-400/25';
                   return (
-                    <div key={`${p.date}-${i}`} className="flex min-w-0 flex-1 flex-col items-center justify-end">
+                    <div key={`${p.date}-${i}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                       <div
                         title={`${p.label}\n${p.count} alert${p.count !== 1 ? 's' : ''}`}
                         className={`w-full min-w-[4px] rounded-t transition hover:opacity-80 ${color}`}
@@ -475,7 +487,7 @@ export default function WorksiteAnalyticsCharts({
                   <ul className="mt-2 space-y-0.5 text-xs text-slate-400">
                     {h.byType.map(t => (
                       <li key={t.type} className="flex justify-between gap-2">
-                        <span className="truncate">{t.type}</span>
+                        <span className="truncate">{prettyType(t.type)}</span>
                         <span className="shrink-0 text-slate-300">{t.count}</span>
                       </li>
                     ))}
@@ -534,7 +546,7 @@ export default function WorksiteAnalyticsCharts({
                 return (
                   <div key={i}>
                     <div className="flex items-center justify-between mb-0.5 text-sm">
-                      <span className="truncate text-slate-300 text-xs" title={a.type}>{a.type}</span>
+                      <span className="truncate text-slate-300 text-xs" title={prettyType(a.type)}>{prettyType(a.type)}</span>
                       <span className="shrink-0 font-medium text-white text-xs ml-2">{a.count}</span>
                     </div>
                     <div className="h-1 rounded-full bg-slate-700/50">
@@ -650,7 +662,7 @@ export default function WorksiteAnalyticsCharts({
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className={`h-2 w-2 shrink-0 rounded-full ${item.color}`} />
-                      <span className="truncate text-xs text-slate-300">{item.type}</span>
+                      <span className="truncate text-xs text-slate-300">{prettyType(item.type)}</span>
                     </div>
                     <span className="shrink-0 text-sm font-medium text-white ml-2">{item.count}</span>
                   </div>

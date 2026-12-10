@@ -150,6 +150,8 @@ export async function POST(request: NextRequest) {
           const rows = await prisma.detectionLog.findMany({
             where: {
               ...worksiteFilter,
+              // PPE outcomes we sell only: no mask/goggles noise, no bare "person" frames
+              type: { in: ['no_vest', 'vest', 'no_helmet', 'helmet'] },
               ...(hasDates ? { timestamp: dateFilter } : {}),
             },
             include: {

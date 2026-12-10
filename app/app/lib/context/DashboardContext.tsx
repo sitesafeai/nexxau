@@ -257,6 +257,56 @@ export function DashboardProvider({ children }: DashboardProviderProps) {
     }
   }, [allSites, sitesLoading, currentUser, worksiteParam]); // Added worksiteParam dependency
 
+  // Keep the live numbers on the site list fresh (sidebar status badge, safety score,
+  // open alerts). The list loads once, so the sidebar used to say OFFLINE until a full
+  // page reload even after the camera came online. Only merges those fields — never
+  // adds/removes sites or changes the selection.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch('/api/worksites', { cache: 'no-store' });
+        if (!res.ok) return;
+        const body = await res.json();
+        const fresh: any[] = Array.isArray(body) ? body : body?.data || [];
+        if (!fresh.length) return;
+        const byId = new Map(fresh.map((w) => [w.id, w]));
+        const current: any[] = state.accessibleSites as any[];
+        if (!current.length) return;
+        let changed = false;
+        const next = current.map((site) => {
+          const f = byId.get(site.id);
+          if (!f) return site;
+          const merged = {
+            ...site,
+            status: f.status,
+            siteStatus: f.siteStatus,
+            safetyScore: f.safetyScore,
+            alerts: f.alerts,
+            activeAlerts: f.activeAlerts,
+            onlineCameras: f.onlineCameras,
+          };
+          if (
+            merged.status !== site.status ||
+            merged.safetyScore !== site.safetyScore ||
+            merged.alerts !== site.alerts ||
+            merged.onlineCameras !== site.onlineCameras
+          ) changed = true;
+          return merged;
+        });
+        if (changed) dispatch({ type: 'SET_ACCESSIBLE_SITES', payload: next });
+      } catch {}
+    };
+    const t = setInterval(refresh, 30_000);
+    const onVisible = () => refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [state.accessibleSites]);
+
   // Check mock data mode on mount
   useEffect(() => {
     const isMock = localStorage.getItem('useMockData') === 'true';
