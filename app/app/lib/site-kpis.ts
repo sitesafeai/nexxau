@@ -15,7 +15,7 @@
  *  - safetyScore     : latest SafetyScore row if calculated in the last 2 days,
  *                      otherwise live: 100 − 2 × real alerts in last 7 days (floor 0)
  *  - camerasOnline   : isCameraOnline() — same rule the camera tiles use
- *  - cameraUptime7d  : % of CameraHealth checks ONLINE over 7 days; null if no data
+ *  - cameraUptime7d  : % of 5-min slots (7d) with a live heartbeat; null if no data
  *
  * Everything is batched (a handful of grouped queries for N sites) so the
  * worksite list doesn't fire per-site query bursts.
@@ -127,16 +127,20 @@ export async function getSiteKpis(worksiteIds: string[]): Promise<Map<string, Si
     }),
   ]);
 
-  // Uptime: only if a heartbeat writer has actually produced CameraHealth rows.
+  // Uptime = share of 5-minute slots in the last 7 days (from the camera's first
+  // heartbeat in the window) that had at least one ONLINE heartbeat. Counting
+  // ONLINE rows / all rows was always ~100% because only ONLINE rows get written.
   const cameraIds = cameras.map((c) => c.id);
   const uptimeRows = cameraIds.length
-    ? await prisma.cameraHealth
-        .groupBy({
-          by: ['cameraId', 'status'],
-          where: { cameraId: { in: cameraIds }, lastCheck: { gte: d7 } },
-          _count: { _all: true },
-        })
-        .catch(() => [] as any[])
+    ? await prisma.$queryRaw<Array<{ cameraId: string; live_slots: number; first_at: Date }>>`
+        SELECT "cameraId",
+               COUNT(DISTINCT FLOOR(EXTRACT(EPOCH FROM "lastCheck") / 300))::int AS live_slots,
+               MIN("lastCheck") AS first_at
+        FROM "CameraHealth"
+        WHERE "cameraId" = ANY(${cameraIds})
+          AND "status" = 'ONLINE'
+          AND "lastCheck" >= ${d7}
+        GROUP BY "cameraId"`.catch(() => [])
     : [];
 
   const resolvedM = countMap(resolved as any);
@@ -207,12 +211,13 @@ export async function getSiteKpis(worksiteIds: string[]): Promise<Map<string, Si
   }
 
   const up = new Map<string, { on: number; all: number }>();
-  for (const r of uptimeRows as any[]) {
+  for (const r of uptimeRows) {
     const site = camSite.get(r.cameraId);
     if (!site) continue;
+    const possible = Math.max(1, Math.ceil((now - new Date(r.first_at).getTime()) / (5 * 60 * 1000)));
     const u = up.get(site) ?? { on: 0, all: 0 };
-    u.all += r._count._all;
-    if (r.status === 'ONLINE') u.on += r._count._all;
+    u.on += Math.min(Number(r.live_slots), possible);
+    u.all += possible;
     up.set(site, u);
   }
   for (const [site, u] of up) {

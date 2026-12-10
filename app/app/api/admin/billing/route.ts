@@ -55,6 +55,8 @@ export async function GET() {
         id: company.id,
         name: company.name,
         address: company.address,
+        monitoringPausedAt: ((company as any).monitoringPausedAt as Date | null)?.toISOString?.() ?? null,
+        pilotEndsAt: company.pilotEndsAt?.toISOString() ?? null,
       },
       latestRecord: company.billingRecords[0]
         ? {

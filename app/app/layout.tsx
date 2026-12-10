@@ -4,6 +4,7 @@ import "./globals.css";
 import SessionProviderWrapper from "./components/SessionProviderWrapper";
 import Navigation from "./components/Navigation";
 import ConditionalNavigation from "./components/ConditionalNavigation";
+import BillingBanner from "./components/BillingBanner";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -77,6 +78,7 @@ export default function RootLayout({
       </head>
       <body className={inter.className} suppressHydrationWarning>
         <SessionProviderWrapper>
+          <BillingBanner />
           <ConditionalNavigation />
           {children}
         </SessionProviderWrapper>

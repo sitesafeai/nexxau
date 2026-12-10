@@ -112,6 +112,19 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  // 1b. Billing pause (lib/billing-state.ts): keep the detection log above so the history
+  //     is intact, but create NO alerts or emails. The UI shows every user a red
+  //     NOT MONITORING bar, so nobody believes the site is watched.
+  if (camera.worksite?.companyId) {
+    const co = (await prisma.company
+      .findUnique({ where: { id: camera.worksite.companyId }, select: { monitoringPausedAt: true } as any })
+      .catch(() => null)) as { monitoringPausedAt?: Date | null } | null;
+    if (co?.monitoringPausedAt) {
+      console.log(`[ingest] camera ${camera_id}: company monitoring paused (billing) — no alerts`);
+      return NextResponse.json({ ok: true, paused: true, alertsCreated: 0 });
+    }
+  }
+
   // 2. Load active CustomRules scoped to this camera or its worksite
   const customRules = await prisma.customRule.findMany({
     where: {

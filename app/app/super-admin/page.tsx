@@ -370,6 +370,8 @@ interface BillingCompanySummary {
     address?: string | null;
     email?: string | null;
     phone?: string | null;
+    monitoringPausedAt?: string | null;
+    pilotEndsAt?: string | null;
   };
   latestRecord: BillingRecordSummary | null;
   worksites: Array<{
@@ -6347,6 +6349,27 @@ function BillingSection({
     {}
   );
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [pauseBusy, setPauseBusy] = useState<string | null>(null);
+  const setMonitoringPaused = async (companyId: string, name: string, paused: boolean) => {
+    const msg = paused
+      ? `Pause monitoring for ${name}?\n\nTheir cameras keep logging, but NO alerts or emails go out, and every user sees a red "NOT MONITORING" bar. Only do this after warning them.`
+      : `Resume monitoring for ${name}? Alerts and emails start again immediately.`;
+    if (!window.confirm(msg)) return;
+    setPauseBusy(companyId);
+    try {
+      const res = await fetch(`/api/admin/companies/${companyId}/monitoring`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paused }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || 'Failed');
+      await onRefresh?.();
+    } catch (e: any) {
+      window.alert(e?.message || 'Failed to update monitoring');
+    } finally {
+      setPauseBusy(null);
+    }
+  };
   
   // Search and filter state
   const [searchTerm, setSearchTerm] = useState('');
@@ -6726,6 +6749,37 @@ function BillingSection({
                     {statusBadge.label}
                   </span>
                 </div>
+
+                {(() => {
+                  const pausedAt = entry.company.monitoringPausedAt;
+                  const pt = latest?.paidThrough ? new Date(latest.paidThrough) : null;
+                  const daysOver = pt ? Math.ceil((Date.now() - pt.getTime()) / 86400000) : 0;
+                  return (
+                    <div className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+                      pausedAt ? 'border-red-500/50 bg-red-500/10 text-red-200' : 'border-slate-800 bg-slate-900/70 text-slate-400'
+                    }`}>
+                      <span>
+                        {pausedAt
+                          ? `Monitoring PAUSED since ${new Date(pausedAt).toLocaleDateString()} — no alerts are going out`
+                          : daysOver > 0
+                            ? `Monitoring on · ${daysOver} day${daysOver === 1 ? '' : 's'} overdue${daysOver >= 30 ? ' · eligible to pause' : ''}`
+                            : 'Monitoring on'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={pauseBusy === companyId}
+                        onClick={() => setMonitoringPaused(companyId, entry.company.name, !pausedAt)}
+                        className={`shrink-0 rounded-lg px-3 py-1.5 font-semibold transition disabled:opacity-50 ${
+                          pausedAt
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                            : 'border border-red-500/50 text-red-300 hover:bg-red-500/10'
+                        }`}
+                      >
+                        {pauseBusy === companyId ? '…' : pausedAt ? 'Resume monitoring' : 'Pause monitoring'}
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
                   <div className="flex items-center justify-between text-xs text-slate-400">

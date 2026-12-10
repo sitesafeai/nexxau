@@ -68,6 +68,19 @@ export async function POST(req: NextRequest) {
     data: { status: 'online' },
   });
 
+  // The detector only sends heartbeats while frames are actually arriving, so this is
+  // the real "stream is live" signal. Before, CameraHealth was only written by ingest
+  // when something was DETECTED — an empty site (nobody in frame) went "offline" in the
+  // dashboard after 60s, and uptime had no data. Fire-and-forget.
+  prisma.cameraHealth
+    .createMany({ data: validIds.map((cameraId) => ({ cameraId, status: 'ONLINE' as const, lastCheck: now })) })
+    .catch((e) => console.warn('[heartbeat] cameraHealth write failed:', e?.message));
+  if (Math.random() < 0.01) {
+    prisma.cameraHealth
+      .deleteMany({ where: { lastCheck: { lt: new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000) } } })
+      .catch(() => {});
+  }
+
   // Log CAMERA_ONLINE transitions (fire-and-forget)
   for (const cam of comingOnline) {
     writeAuditLog({

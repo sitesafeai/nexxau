@@ -170,6 +170,10 @@ model Company {
   pilotEndsAt     DateTime?
   /** Super-admin: block all tenant users when true */
   suspended       Boolean                @default(false)
+  /** Billing: when set, detection keeps logging but creates NO alerts/emails, and every
+   *  user sees a red "NOT MONITORING" bar. Set manually by super admin. Different from
+   *  `suspended`, which locks everyone out entirely. */
+  monitoringPausedAt DateTime?
   /** Soft-delete: hidden from listings; login blocked via suspended + user deactivation */
   deletedAt       DateTime?
   worksites       Worksite[]
