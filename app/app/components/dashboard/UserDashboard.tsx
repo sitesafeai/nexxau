@@ -1188,7 +1188,7 @@ export default function UserDashboard({ currentUser, selectedSite }: UserDashboa
                 }
                 className="text-sm text-blue-400 hover:text-blue-300 font-medium"
               >
-                View all {filteredAlerts.length} alerts →
+                View all {activeAlertCount} alerts →
               </button>
             </div>
           )}
@@ -1256,7 +1256,7 @@ export default function UserDashboard({ currentUser, selectedSite }: UserDashboa
           </div>
           <div className="flex items-center gap-3">
           <span className="text-sm text-slate-400">
-            {cameras.filter((c: any) => c.isOnline ?? c.status === 'online').length} / {cameras.length} online
+            {metrics?.activeCameras ?? 0} / {(metrics?.activeCameras ?? 0) + (metrics?.offlineCameras ?? 0)} online
           </span>
             {(currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'COMPANY_ADMIN') && <button
               onClick={async () => {

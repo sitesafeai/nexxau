@@ -263,6 +263,18 @@ export function DashboardProvider({ children }: DashboardProviderProps) {
     dispatch({ type: 'SET_MOCK_DATA_MODE', payload: isMock });
   }, []);
 
+  // Publish the selected site for components outside this provider (BillingBanner
+  // lives in the root layout and puts the site name in the billing email subject).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const site = state.accessibleSites.find((s: any) => s.id === state.selectedSiteId) as any;
+    const detail = site ? { id: site.id, name: site.name || site.worksiteName || '' } : null;
+    try {
+      if (detail) sessionStorage.setItem('nexxau_selected_site', JSON.stringify(detail));
+    } catch {}
+    window.dispatchEvent(new CustomEvent('nexxau:site-selected', { detail }));
+  }, [state.selectedSiteId, state.accessibleSites]);
+
   // Helper functions
   const selectSite = useCallback((siteId: string | null) => {
     dispatch({ type: 'SET_SELECTED_SITE', payload: siteId });

@@ -2747,7 +2747,7 @@ function SuperAdminDashboardPageContent() {
                   <Activity className="h-4 w-4 text-emerald-400" />
                   {uptimePercentage !== null ? (
                     <>
-                      {uptimePercentage.toFixed(1)}% <span className="text-slate-500">camera uptime</span>
+                      {uptimePercentage.toFixed(1)}% <span className="text-slate-500">cameras online now</span>
                     </>
                   ) : (
                     'Uptime data pending'

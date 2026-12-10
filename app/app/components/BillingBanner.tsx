@@ -27,6 +27,7 @@ type State = {
   paidThrough?: string | null;
   pauseEligibleOn?: string | null;
   isAdmin?: boolean;
+  companyName?: string;
 };
 
 const fmt = (iso?: string | null) =>
@@ -37,6 +38,18 @@ export default function BillingBanner() {
   const { status } = useSession();
   const [state, setState] = useState<State | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [siteName, setSiteName] = useState<string>('');
+
+  // Selected worksite comes from DashboardContext via sessionStorage + an event
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('nexxau_selected_site');
+      if (raw) setSiteName(JSON.parse(raw)?.name || '');
+    } catch {}
+    const on = (e: Event) => setSiteName((e as CustomEvent<{ name?: string } | null>).detail?.name || '');
+    window.addEventListener('nexxau:site-selected', on as EventListener);
+    return () => window.removeEventListener('nexxau:site-selected', on as EventListener);
+  }, []);
 
   const onAppPage = APP_PREFIXES.some((p) => pathname.startsWith(p));
 
@@ -77,7 +90,11 @@ export default function BillingBanner() {
   } else {
     const d = state.daysOverdue ?? 0;
     text = `Payment overdue by ${d} day${d === 1 ? '' : 's'}${state.paidThrough ? ` (paid through ${fmt(state.paidThrough)})` : ''}. Monitoring is still running.`;
-    if (state.pauseEligibleOn) text += ` Monitoring may be paused on ${fmt(state.pauseEligibleOn)}.`;
+    if (state.pauseEligibleOn) {
+      text += new Date(state.pauseEligibleOn) <= new Date()
+        ? ' Monitoring can be paused at any time.'
+        : ` Monitoring may be paused on ${fmt(state.pauseEligibleOn)}.`;
+    }
   }
 
   return (
@@ -96,7 +113,9 @@ export default function BillingBanner() {
         <span className="flex-1">{text}</span>
         {(state.isAdmin || paused) && (
           <a
-            href="mailto:support@nexxau.com?subject=Nexxau%20billing"
+            href={`mailto:support@nexxau.com?subject=${encodeURIComponent(
+              ['Nexxau billing', state.companyName, siteName].filter(Boolean).join(' — ')
+            )}`}
             className={`shrink-0 rounded px-2.5 py-1 text-xs font-semibold ${
               red ? 'bg-white/15 hover:bg-white/25' : 'bg-slate-900/10 hover:bg-slate-900/20'
             }`}

@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
   const company = (await prisma.company.findUnique({
     where: { id: user.companyId },
     select: {
+      name: true,
       pilotEndsAt: true,
       monitoringPausedAt: true,
       billingRecords: {
@@ -40,8 +41,8 @@ export async function GET(request: NextRequest) {
   if (!isAdmin) {
     return NextResponse.json({
       success: true,
-      data: state.stage === 'paused' ? { stage: 'paused', pausedAt: state.pausedAt, isAdmin: false } : null,
+      data: state.stage === 'paused' ? { stage: 'paused', pausedAt: state.pausedAt, isAdmin: false, companyName: company.name } : null,
     });
   }
-  return NextResponse.json({ success: true, data: { ...state, isAdmin: true } });
+  return NextResponse.json({ success: true, data: { ...state, isAdmin: true, companyName: company.name } });
 }
