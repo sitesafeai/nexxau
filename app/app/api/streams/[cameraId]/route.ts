@@ -15,6 +15,9 @@
  * - RTSP must never reach frontend
  */
 
+import { requireSuperAdmin } from '@/app/lib/require-super-admin';
+// Legacy server-side FFmpeg streaming (spawns processes, takes an arbitrary rtspUrl).
+// Live video goes through MediaMTX now. Super admin only — was open to the internet.
 import { NextRequest, NextResponse } from 'next/server';
 import { ensureHlsStream, getHlsUrl, isStreamActive, stopHlsStream } from '@/app/lib/streaming/hlsManager';
 import { prisma } from '@/app/lib/prisma';
@@ -70,6 +73,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ cameraId: string }> }
 ): Promise<NextResponse> {
+  const superAdminGate = await requireSuperAdmin();
+  if (!superAdminGate.ok) return superAdminGate.response as any;
   try {
     const { cameraId } = await params;
 
@@ -231,6 +236,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ cameraId: string }> }
 ): Promise<NextResponse> {
+  const superAdminGate = await requireSuperAdmin();
+  if (!superAdminGate.ok) return superAdminGate.response as any;
   try {
     const { cameraId } = await params;
 

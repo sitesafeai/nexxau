@@ -128,7 +128,8 @@ export async function POST(request: Request) {
         const internalSubject = `New Contact Form Submission from ${String(name).replace(/[\r\n]/g, ' ').slice(0, 120)}`;
         const internalResult = await sendResendHtml({
           from: fromAddress,
-          to: ['sitesafeai@gmail.com'],
+          // Contact-form leads. sales@ is caught by ImprovMX and forwarded to the founder.
+          to: [process.env.CONTACT_INBOX || 'sales@nexxau.com'],
           subject: internalSubject,
           html: internalHtml,
           replyTo: email,

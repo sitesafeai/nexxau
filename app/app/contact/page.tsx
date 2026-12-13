@@ -1,5 +1,6 @@
 'use client';
 
+import { CONTACT } from '@/app/lib/contact-emails';
 import React from 'react';
 import { EnvelopeIcon, PhoneIcon, MapPinIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import MarketingNavbar from '../components/MarketingNavbar';
@@ -61,8 +62,8 @@ export default function ContactPage() {
             <dl className="space-y-6 text-base leading-7 text-gray-300">
               <div className="flex gap-x-4 items-center">
                 <EnvelopeIcon className="h-6 w-6 text-blue-400 flex-shrink-0" aria-hidden="true" />
-                <a className="hover:text-white text-white" href="mailto:support@nexxau.com">
-                  support@nexxau.com
+                <a className="hover:text-white text-white" href={`mailto:${CONTACT.support}`}>
+                  {CONTACT.support}
                 </a>
               </div>
               <div className="flex gap-x-4 items-center">

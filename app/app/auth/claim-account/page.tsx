@@ -468,7 +468,7 @@ function ClaimAccountPageContent() {
                 <p>
                   For questions about these Terms or Privacy Policy, contact us at:
                   <br />
-                  Email: <a href="mailto:support@nexxau.com" className="text-blue-400 hover:text-blue-300">support@nexxau.com</a>
+                  Legal: <a href="mailto:legal@nexxau.com" className="text-blue-400 hover:text-blue-300">legal@nexxau.com</a>
                   <br />
                   Support: <a href="mailto:support@nexxau.com" className="text-blue-400 hover:text-blue-300">support@nexxau.com</a>
                 </p>

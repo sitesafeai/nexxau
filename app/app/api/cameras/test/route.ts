@@ -14,6 +14,9 @@
  * - Must fail honestly if camera is unreachable
  */
 
+import { getCachedSession } from '@/app/lib/session-cache';
+import { isAdminRole } from '@/app/lib/roles';
+// Connects to a caller-supplied stream URL from our server — admins only (was open).
 import { NextRequest, NextResponse } from 'next/server';
 import { CameraProtocol } from '@/app/lib/camera/types';
 
@@ -181,6 +184,10 @@ async function measureLatency(streamUrl: string, timeoutMs: number = 5000): Prom
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse<TestCameraResponse>> {
+  const camGate = await getCachedSession(request);
+  if (!camGate?.user || !isAdminRole((camGate.user as { role?: string }).role)) {
+    return NextResponse.json({ success: false, latencyMs: null, snapshot: null, error: 'Forbidden' }, { status: 403 }) as any;
+  }
   try {
     const body: TestCameraRequest = await request.json();
     

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { getSession } from '@/app/lib/auth';
 import { writeAuditLog } from '@/app/lib/audit';
+import { accessibleWorksiteIds } from '@/app/lib/workflow-access';
 
 /**
  * GET /api/workflows
@@ -20,13 +21,17 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const worksiteId = searchParams.get('worksiteId');
 
+    const allowed = await accessibleWorksiteIds(request); // null = super admin
+    if (worksiteId && allowed && !allowed.includes(worksiteId)) {
+      return NextResponse.json({ success: false, error: 'Worksite not found' }, { status: 404 });
+    }
+    // Global (worksiteId null) workflows are platform-level: super admin only.
+    const where = allowed === null
+      ? (worksiteId ? { OR: [{ worksiteId }, { worksiteId: null }] } : undefined)
+      : { worksiteId: worksiteId ? worksiteId : { in: allowed } };
+
     const workflows = await prisma.workflow.findMany({
-      where: worksiteId ? {
-        OR: [
-          { worksiteId },
-          { worksiteId: null } // Include global workflows
-        ]
-      } : undefined,
+      where,
       orderBy: [
         { priority: 'desc' },
         { createdAt: 'desc' }
@@ -88,6 +93,16 @@ export async function POST(request: NextRequest) {
       priority = 1,
       enabled = true
     } = body;
+
+    const allowedSites = await accessibleWorksiteIds(request);
+    if (allowedSites !== null) {
+      if (!worksiteId) {
+        return NextResponse.json({ success: false, error: 'Pick a worksite for this workflow' }, { status: 400 });
+      }
+      if (!allowedSites.includes(worksiteId)) {
+        return NextResponse.json({ success: false, error: 'Worksite not found' }, { status: 404 });
+      }
+    }
 
     const workflow = await prisma.workflow.create({
       data: {

@@ -8,6 +8,9 @@
  * - File system state
  */
 
+import { requireSuperAdmin } from '@/app/lib/require-super-admin';
+// Legacy server-side FFmpeg streaming (spawns processes, takes an arbitrary rtspUrl).
+// Live video goes through MediaMTX now. Super admin only — was open to the internet.
 import { NextRequest, NextResponse } from 'next/server';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -18,6 +21,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ cameraId: string }> }
 ): Promise<NextResponse> {
+  const superAdminGate = await requireSuperAdmin();
+  if (!superAdminGate.ok) return superAdminGate.response as any;
   try {
     const { cameraId } = await params;
 

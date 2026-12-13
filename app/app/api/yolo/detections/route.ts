@@ -1,4 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { enforceWorksiteAccess } from '@/app/lib/worksite-access';
+import { getCachedSession } from '@/app/lib/session-cache';
+import { normalizeRole } from '@/app/lib/roles';
+
+// Legacy detection endpoint (production detections go through /api/yolo/ingest).
+// It had no auth: anyone could POST fake detections that create alerts in any
+// company, or GET any camera's detections. Now the caller must be signed in and
+// have access to the camera's worksite.
+async function enforceCameraAccess(request: NextRequest, cameraId: string | null) {
+  const session = await getCachedSession(request);
+  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!cameraId) {
+    return normalizeRole((session.user as { role?: string }).role) === 'SUPER_ADMIN'
+      ? null
+      : NextResponse.json({ error: 'camera_id is required' }, { status: 400 });
+  }
+  const cam = await prisma.camera.findUnique({ where: { id: cameraId }, select: { worksiteId: true } });
+  if (!cam?.worksiteId) return NextResponse.json({ error: 'Camera not found' }, { status: 404 });
+  const denied = await enforceWorksiteAccess(request, cam.worksiteId);
+  if (denied) return NextResponse.json({ error: 'Camera not found' }, { status: 404 });
+  return null;
+}
 import { prisma, dbPool } from '../../../lib/database-pool';
 // broadcastDetection removed - not exported from stream/route
 import {
@@ -63,6 +85,9 @@ export async function POST(request: NextRequest) {
 
     const sanitizedData = validationResult.sanitizedData!;
     const { camera_id, timestamp, detections, frame_data, frame_width, frame_height } = sanitizedData;
+
+    const camDenied = await enforceCameraAccess(request, camera_id);
+    if (camDenied) return camDenied;
 
     const camera = await prisma.camera.findUnique({
       where: { id: camera_id },
@@ -387,6 +412,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const cameraId = searchParams.get('camera_id');
     const limit = parseInt(searchParams.get('limit') || '10');
+
+    const camDenied = await enforceCameraAccess(request, cameraId);
+    if (camDenied) return camDenied;
 
     // Try to get from memory cache first (faster)
     if (cameraId && recentDetections.has(cameraId)) {

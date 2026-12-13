@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { getSession } from '@/app/lib/auth';
 import { writeAuditLog } from '@/app/lib/audit';
+import { enforceWorkflowAccess } from '@/app/lib/workflow-access';
 
 /**
  * GET /api/workflows/:id
@@ -20,6 +21,9 @@ export async function GET(
         { status: 401 }
       );
     }
+
+    const wfDenied = await enforceWorkflowAccess(request, id);
+    if (wfDenied) return wfDenied;
 
     const workflow = await prisma.workflow.findUnique({
       where: { id },
@@ -76,6 +80,9 @@ export async function PATCH(
         { status: 401 }
       );
     }
+
+    const wfDenied = await enforceWorkflowAccess(request, id);
+    if (wfDenied) return wfDenied;
 
     const body = await request.json();
     const updateData: any = {};
@@ -138,6 +145,9 @@ export async function DELETE(
         { status: 401 }
       );
     }
+
+    const wfDenied = await enforceWorkflowAccess(request, id);
+    if (wfDenied) return wfDenied;
 
     // Fetch before delete so we can capture name/worksiteId for audit
     const existing = await prisma.workflow.findUnique({

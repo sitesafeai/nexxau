@@ -3,6 +3,8 @@ import { prisma } from '@/app/lib/prisma';
 import { sendInvitationEmail } from '@/app/lib/email-service';
 import { writeAuditLog } from '@/app/lib/audit';
 import crypto from 'crypto';
+import { getCachedSession } from '@/app/lib/session-cache';
+import { normalizeRole } from '@/app/lib/roles';
 
 /**
  * POST /api/invitations/send
@@ -18,12 +20,67 @@ import crypto from 'crypto';
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { email, role, worksiteId, companyId, invitedBy } = body;
+    // ── Who is allowed to invite whom ────────────────────────────────────────
+    // This route had NO auth: anyone could POST { role: 'COMPANY_ADMIN', companyId }
+    // and invite themselves into any customer's company. Now:
+    //   SUPER_ADMIN   → any company, any role
+    //   COMPANY_ADMIN → own company only, any role except SUPER_ADMIN
+    //   SITE_ADMIN    → own company, only SUPERVISOR / WORKER / VIEWER, own sites only
+    //   everyone else → no
+    // invitedBy is always the signed-in user — never trusted from the body.
+    const session = await getCachedSession(request);
+    const actor = session?.user as { id?: string; role?: string; companyId?: string; email?: string } | undefined;
+    if (!actor?.id && !actor?.email) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+    const actorRow = await prisma.user.findFirst({
+      where: actor.id ? { id: actor.id } : { email: actor.email! },
+      select: { id: true, companyId: true, role: true },
+    });
+    if (!actorRow) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+    const actorRole = normalizeRole(actor.role || actorRow.role);
 
-    if (!email || !role || !invitedBy) {
+    const body = await request.json();
+    const { email, role, worksiteId, companyId } = body;
+    const invitedBy = actorRow.id;
+    const targetRole = normalizeRole(role);
+
+    if (actorRole !== 'SUPER_ADMIN') {
+      const forbidden = (msg: string) =>
+        NextResponse.json({ success: false, error: msg }, { status: 403 });
+      if (actorRole !== 'COMPANY_ADMIN' && actorRole !== 'SITE_ADMIN') {
+        return forbidden('You do not have permission to invite users');
+      }
+      if (!actorRow.companyId || companyId !== actorRow.companyId) {
+        return forbidden('You can only invite people to your own company');
+      }
+      if (targetRole === 'SUPER_ADMIN') {
+        return forbidden('That role cannot be invited');
+      }
+      if (actorRole === 'SITE_ADMIN') {
+        if (!['SUPERVISOR', 'WORKER', 'VIEWER'].includes(targetRole)) {
+          return forbidden('Site admins can only invite supervisors, workers and viewers');
+        }
+        if (!worksiteId) return forbidden('Pick a worksite for this invitation');
+        const access = await prisma.worksiteUser.findFirst({
+          where: { userId: actorRow.id, worksiteId },
+          select: { id: true },
+        });
+        if (!access) return forbidden('You can only invite people to your own worksites');
+      }
+    }
+    if (worksiteId && companyId) {
+      const site = await prisma.worksite.findFirst({ where: { id: worksiteId, companyId }, select: { id: true } });
+      if (!site) {
+        return NextResponse.json({ success: false, error: 'Worksite not found' }, { status: 404 });
+      }
+    }
+
+    if (!email || !role) {
       return NextResponse.json(
-        { success: false, error: 'Missing required fields: email, role, invitedBy' },
+        { success: false, error: 'Missing required fields: email, role' },
         { status: 400 }
       );
     }

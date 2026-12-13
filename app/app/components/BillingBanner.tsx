@@ -6,6 +6,7 @@
  *   paused  → red, everyone, can't dismiss: "Monitoring paused — this site is NOT being watched"
  *   overdue → admins only; yellow (dismissable for the session) for days 1–7, red after
  */
+import { CONTACT } from '@/app/lib/contact-emails';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -113,7 +114,7 @@ export default function BillingBanner() {
         <span className="flex-1">{text}</span>
         {(state.isAdmin || paused) && (
           <a
-            href={`mailto:support@nexxau.com?subject=${encodeURIComponent(
+            href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent(
               ['Nexxau billing', state.companyName, siteName].filter(Boolean).join(' — ')
             )}`}
             className={`shrink-0 rounded px-2.5 py-1 text-xs font-semibold ${

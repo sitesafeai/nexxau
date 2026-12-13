@@ -1,5 +1,6 @@
 'use client';
 
+import { CONTACT } from '@/app/lib/contact-emails';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
@@ -110,8 +111,8 @@ export default function SalesContactPage() {
                   <EnvelopeIcon className="h-7 w-6 text-blue-400" aria-hidden="true" />
                 </dt>
                 <dd>
-                  <a className="hover:text-white" href="mailto:sitesafeai@gmail.com">
-                    sitesafeai@gmail.com
+                  <a className="hover:text-white" href={`mailto:${CONTACT.sales}`}>
+                    {CONTACT.sales}
                   </a>
                 </dd>
               </div>

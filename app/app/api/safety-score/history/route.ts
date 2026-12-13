@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
+import { enforceWorksiteAccess } from '@/app/lib/worksite-access';
 
 /**
  * GET /api/safety-score/history?worksiteId=xxx&days=30
@@ -17,6 +18,14 @@ export async function GET(request: NextRequest) {
         { success: false, error: 'worksiteId is required' },
         { status: 400 }
       );
+    }
+
+    // Was readable by anyone with a worksite id. 404 for sites you can't access.
+    const denied = await enforceWorksiteAccess(request, worksiteId);
+    if (denied) {
+      return denied.status === 403
+        ? NextResponse.json({ success: false, error: 'Worksite not found' }, { status: 404 })
+        : denied;
     }
     
     // Calculate date range
