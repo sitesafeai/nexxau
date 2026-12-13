@@ -9,13 +9,33 @@ export interface AlertPayload {
   snapshotUrl?: string;
 }
 
+// The server runs in UTC, so a 4:03am alert in Miami used to read "09:03 AM".
+// Format in the site's timezone (ALERT_TIMEZONE, default US Eastern) and show the zone.
+const ALERT_TZ = process.env.ALERT_TIMEZONE?.trim() || 'America/New_York';
+
+/** Raw detector class → words a safety manager reads. */
+const TYPE_LABELS: Record<string, string> = {
+  no_vest: 'No safety vest',
+  vest: 'Safety vest',
+  no_helmet: 'No hard hat',
+  helmet: 'Hard hat',
+  person_detected: 'Person',
+};
+export function prettyViolation(t: string): string {
+  return TYPE_LABELS[t] ?? t.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
 function buildHTMLEmail(p: AlertPayload): string {
+  p = { ...p, type: prettyViolation(p.type) };
   const time = new Date(p.timestamp).toLocaleTimeString('en-US', {
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
     hour12: true,
+    timeZone: ALERT_TZ,
+    timeZoneName: 'short',
   });
   const date = new Date(p.timestamp).toLocaleDateString('en-US', {
+    timeZone: ALERT_TZ,
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -53,7 +73,7 @@ function buildHTMLEmail(p: AlertPayload): string {
           <tr>
             <td style="padding:28px 32px 0;">
               <div style="font-size:22px;font-weight:700;color:#0f172a;line-height:1.3;">
-                ${p.type} Detected
+                ${p.type}
               </div>
               <div style="color:#64748b;font-size:14px;margin-top:6px;">${date} at ${time}</div>
             </td>
@@ -141,7 +161,7 @@ export async function sendEmailAlert(to: string | string[], payload: AlertPayloa
   const result = await sendResendHtml({
     from: getResendFromAddress(),
     to,
-    subject: `🚨 ${payload.type} Detected — ${payload.worksiteName}`,
+    subject: `🚨 ${prettyViolation(payload.type)} — ${payload.worksiteName}`,
     html: buildHTMLEmail(payload),
   });
 
