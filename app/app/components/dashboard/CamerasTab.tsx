@@ -114,6 +114,7 @@ export default function CamerasTab({ selectedSite, currentUser }: CamerasTabProp
                 rules: c.rules ?? [],
               }))}
               canAddCamera={canAdd}
+              worksiteName={selectedSite.name}
             />
           </div>
           <DetectionPanel

@@ -123,8 +123,15 @@ export function canViewUsers(role: UserRole): boolean {
  * Super-admins and company admins can add cameras.
  * Backend provisions Janus automatically (DB first → mountpoint → RTP).
  */
-export function canCreateCamera(role: UserRole): boolean {
-  return role === 'SUPER_ADMIN' || role === 'COMPANY_ADMIN';
+/**
+ * Adding a camera is a Nexxau-side install for now (white-glove): customer cameras sit
+ * on a private site network that our cloud can't reach, so someone has to set up the
+ * push into MediaMTX. The API (POST /api/cameras) only allows SUPER_ADMIN; this used to
+ * say COMPANY_ADMIN too, so customers walked through the whole wizard and got a 403 on
+ * the last click. Keep the two in sync.
+ */
+export function canCreateCamera(role: UserRole | string | null | undefined): boolean {
+  return String(role || '').toUpperCase().replace(/[^A-Z]+/g, '_') === 'SUPER_ADMIN';
 }
 
 export function canEditCamera(role: UserRole): boolean {

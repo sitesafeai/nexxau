@@ -18,12 +18,15 @@ interface CameraGridProps {
   worksiteId: string;
   initialCameras: Camera[];
   canAddCamera?: boolean;
+  /** Shown in the "request a camera" email subject for customers who can't add one */
+  worksiteName?: string;
 }
 
 export default function CameraGrid({
   worksiteId,
   initialCameras,
   canAddCamera = true,
+  worksiteName,
 }: CameraGridProps) {
   const [cameras, setCameras] = useState<Camera[]>(initialCameras);
   const [showWizard, setShowWizard] = useState(false);
@@ -87,6 +90,12 @@ export default function CameraGrid({
     );
   }
 
+  const requestHref = `mailto:support@nexxau.com?subject=${encodeURIComponent(
+    `Camera setup request — ${worksiteName || 'my worksite'}`
+  )}&body=${encodeURIComponent(
+    'Hi Nexxau team,\n\nWe would like to connect cameras at this worksite.\n\nNumber of cameras:\nCamera brand/model (if known):\nBest time to schedule setup:\n\nThanks!'
+  )}`;
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -98,13 +107,20 @@ export default function CameraGrid({
             {cameras.length} camera{cameras.length !== 1 ? 's' : ''} connected
           </p>
         </div>
-        {canAddCamera && (
+        {canAddCamera ? (
           <button
             onClick={() => setShowWizard(true)}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
           >
             + Add Camera
           </button>
+        ) : (
+          <a
+            href={requestHref}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+          >
+            Request camera setup
+          </a>
         )}
       </div>
 
@@ -113,13 +129,23 @@ export default function CameraGrid({
           <p className="text-slate-400 dark:text-slate-500 text-sm">
             No cameras connected yet
           </p>
-          {canAddCamera && (
+          {canAddCamera ? (
             <button
               onClick={() => setShowWizard(true)}
               className="mt-3 text-blue-600 dark:text-blue-400 text-sm font-medium hover:underline"
             >
               Add your first camera
             </button>
+          ) : (
+            <div className="mt-3 max-w-sm space-y-2">
+              <p className="text-slate-400 text-sm">
+                The Nexxau team connects your cameras for you — we set up the secure link
+                from your site so live monitoring works from day one.
+              </p>
+              <a href={requestHref} className="inline-block text-blue-400 text-sm font-medium hover:underline">
+                Request camera setup →
+              </a>
+            </div>
           )}
         </div>
       ) : (

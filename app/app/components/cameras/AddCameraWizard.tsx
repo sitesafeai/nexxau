@@ -200,11 +200,11 @@ export default function AddCameraWizard({
               {[
                 {
                   name: 'No Helmet Violation',
-                  desc: 'IF person detected AND no helmet → SMS + WhatsApp',
+                  desc: 'IF person detected AND no hard hat → email alert',
                 },
                 {
                   name: 'No Vest Violation',
-                  desc: 'IF person detected AND no vest → SMS + WhatsApp',
+                  desc: 'IF person detected AND no vest → email alert',
                 },
               ].map((rule) => (
                 <div
