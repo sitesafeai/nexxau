@@ -383,12 +383,12 @@ function CustomRulesPageContent() {
             About Custom Rules
           </h3>
           <ul className="text-gray-400 text-sm space-y-2">
-            <li>• Create rules to detect specific safety violations (missing PPE, zone violations, etc.)</li>
+            <li>• Create rules to detect specific safety violations (no hard hat, no safety vest)</li>
             <li>• Rules are automatically synced with your AI detection service</li>
-            <li>• Active rules are checked in real-time (30 times per second on 30 FPS cameras)</li>
+            <li>• Active rules are checked every couple of seconds</li>
             <li>• You can enable/disable rules without deleting them</li>
-            <li>• Configure SMS and email recipients to get instant notifications</li>
-            <li>• Video evidence is automatically captured when violations occur</li>
+            <li>• Pick who gets an email the moment a rule fires</li>
+            <li>• Each alert saves a snapshot of what the camera saw</li>
           </ul>
         </div>
       </div>

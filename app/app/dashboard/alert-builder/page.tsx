@@ -1333,9 +1333,9 @@ function AlertBuilderPageContent() {
             How Custom Alerts Work
           </h3>
           <ul className="text-gray-400 text-sm space-y-2">
-            <li>• Your YOLO model detects objects in real-time from camera feeds</li>
+            <li>• Nexxau's AI watches your camera feeds around the clock</li>
             <li>• When a detection matches your alert rule, the system triggers the configured actions</li>
-            <li>• Alerts are checked every frame (30 times per second on 30 FPS cameras)</li>
+            <li>• Each camera is checked every couple of seconds</li>
             <li>• You can create multiple alerts per camera or global alerts for all cameras</li>
             <li>• Higher confidence = fewer false alarms, but might miss some real violations</li>
           </ul>

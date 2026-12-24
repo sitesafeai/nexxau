@@ -201,8 +201,15 @@ function DashboardContent() {
       },
     ];
 
+    // Non-admins (worker, supervisor, viewer) only get the pages they can use.
+    // Their APIs already refuse admin actions; this stops them clicking into
+    // half-working screens.
+    if (!isAdminUser) {
+      const ADMIN_ONLY = new Set(['sites', 'alert-rules', 'workflows', 'audit']);
+      return items.filter((i) => !ADMIN_ONLY.has(i.key));
+    }
     return items;
-  }, [isSuperAdmin, mounted]);
+  }, [isSuperAdmin, isAdminUser, mounted]);
 
   // Sync URL with selected site - only update URL if site is selected but URL doesn't match
   useEffect(() => {

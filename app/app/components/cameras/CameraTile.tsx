@@ -28,6 +28,9 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [overlayOn, setOverlayOn] = useState(false);
+  // True only while frames are actually rendering. streamState 'connected' just means
+  // the API handed back a URL, so it said "stream live" over a black tile.
+  const [videoPlaying, setVideoPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<any>(null);
   const retryRef = useRef(0);
@@ -177,7 +180,11 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
     <>
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
         <div className="relative aspect-video bg-slate-900">
-          <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
+          <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover"
+            onPlaying={() => setVideoPlaying(true)}
+            onEmptied={() => setVideoPlaying(false)}
+            onWaiting={() => setVideoPlaying(false)}
+            onError={() => setVideoPlaying(false)} />
           {overlayOn && (
             <RealtimeDetectionOverlay cameraId={camera.id} videoElement={videoRef.current} isActive={overlayOn} />
           )}
@@ -208,14 +215,14 @@ export default function CameraTile({ camera, onDeleted, onUpdated }: CameraTileP
             {/* Called out separately because they genuinely differ: the relay can keep
                 serving video after the detector has stopped ingesting, and that gap is
                 exactly what made this tile disagree with the dashboard. */}
-            {!cameraOnline && streamLive && (
+            {!cameraOnline && streamLive && videoPlaying && (
               <span className="ml-1.5 text-amber-500">· stream live, not detecting</span>
             )}
             {cameraOnline && streamFailed && (
               <span className="ml-1.5 text-amber-500">· detecting, stream won&apos;t play</span>
             )}
           </span>
-          <span className="text-xs text-slate-400">{rulesCount} rules</span>
+          <span className="text-xs text-slate-400">{rulesCount} {rulesCount === 1 ? 'rule' : 'rules'}</span>
         </div>
       </div>
 

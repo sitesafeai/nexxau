@@ -20,6 +20,8 @@ interface CameraGridProps {
   canAddCamera?: boolean;
   /** Shown in the "request a camera" email subject for customers who can't add one */
   worksiteName?: string;
+  /** Admins who can't add cameras get a 'Request camera setup' link; others get nothing */
+  canRequestSetup?: boolean;
 }
 
 export default function CameraGrid({
@@ -27,6 +29,7 @@ export default function CameraGrid({
   initialCameras,
   canAddCamera = true,
   worksiteName,
+  canRequestSetup = true,
 }: CameraGridProps) {
   const [cameras, setCameras] = useState<Camera[]>(initialCameras);
   const [showWizard, setShowWizard] = useState(false);
@@ -114,7 +117,7 @@ export default function CameraGrid({
           >
             + Add Camera
           </button>
-        ) : (
+        ) : canRequestSetup && (
           <a
             href={requestHref}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
@@ -136,7 +139,7 @@ export default function CameraGrid({
             >
               Add your first camera
             </button>
-          ) : (
+          ) : canRequestSetup && (
             <div className="mt-3 max-w-sm space-y-2">
               <p className="text-slate-400 text-sm">
                 The Nexxau team connects your cameras for you — we set up the secure link

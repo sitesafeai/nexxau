@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/lib/auth';
 import { prisma } from '@/app/lib/prisma';
+import { getSiteKpis } from '@/app/lib/site-kpis';
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -72,18 +73,30 @@ export async function GET(request: NextRequest) {
 
   const accessibleIds = new Set(worksiteAccess.map((wu) => wu.worksiteId));
 
+  // Same numbers the dashboard sidebar shows, so the card and the sidebar never disagree.
+  const kpis: Map<string, any> = await (getSiteKpis as any)(worksites.map((w) => w.id)).catch(() => new Map());
+  const liveStatus = (ws: any) => {
+    const db = String(ws.status || 'active').toLowerCase();
+    if (db !== 'active') return db;
+    const k = kpis.get(ws.id);
+    const total = k?.camerasTotal ?? ws._count.cameras;
+    if (total === 0) return 'setup';
+    if ((k?.camerasOnline ?? 0) === 0) return 'offline';
+    return 'active';
+  };
+
   const result = worksites.map((ws) => ({
     id: ws.id,
     name: ws.name,
     worksiteName: ws.worksiteName,
     location: ws.location,
     address: ws.address,
-    status: ws.status,
+    status: liveStatus(ws),
     createdAt: ws.createdAt,
     cameraCount: ws._count.cameras,
     userCount: ws._count.worksiteUsers,
-    activeAlertCount: ws._count.alerts,
-    safetyScore: ws.safetyScores[0]?.safetyScore ?? null,
+    activeAlertCount: kpis.get(ws.id)?.openAlerts ?? ws._count.alerts,
+    safetyScore: kpis.get(ws.id)?.safetyScore ?? ws.safetyScores[0]?.safetyScore ?? null,
     hasAccess: isAdmin || accessibleIds.has(ws.id),
   }));
 

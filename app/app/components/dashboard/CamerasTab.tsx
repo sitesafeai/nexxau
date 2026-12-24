@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import CameraGrid from '../cameras/CameraGrid';
 import DetectionPanel from './DetectionPanel';
 import { canCreateCamera } from '../../lib/permissions';
+import { normalizeRole, isAdminRole } from '../../lib/roles';
 
 interface CamerasTabProps {
   selectedSite: { id: string; name: string; cameras?: any[] } | null;
@@ -115,6 +116,7 @@ export default function CamerasTab({ selectedSite, currentUser }: CamerasTabProp
               }))}
               canAddCamera={canAdd}
               worksiteName={selectedSite.name}
+              canRequestSetup={isAdminRole(normalizeRole((currentUser as any)?.role))}
             />
           </div>
           <DetectionPanel

@@ -53,7 +53,7 @@ function StatusBadge({ status }: { status: string }) {
   const s = status?.toUpperCase();
   const cls =
     s === 'ACTIVE' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-    : s === 'MAINTENANCE' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+    : s === 'MAINTENANCE' || s === 'OFFLINE' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
     : 'bg-slate-500/15 text-slate-400 border-slate-500/30';
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>
@@ -1234,7 +1234,7 @@ export default function CompanyDashboard() {
         {/* Page heading */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-white">Company Dashboard</h1>
-          <p className="text-slate-400 text-sm mt-1">{user?.companyId ? 'Manage your worksites, team, and account' : 'Select a worksite to get started'}</p>
+          <p className="text-slate-400 text-sm mt-1">{!isAdmin ? 'Pick your worksite to see live cameras and alerts' : user?.companyId ? 'Manage your worksites, team, and account' : 'Select a worksite to get started'}</p>
         </div>
 
         {/* Tabs */}
