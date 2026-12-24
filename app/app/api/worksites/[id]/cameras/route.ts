@@ -12,7 +12,7 @@ import { prisma } from '@/app/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/lib/auth';
 import { normalizeRole } from '@/app/lib/roles';
-import { addStreamToMediaMTX } from '@/app/lib/services/mediamtxClient';
+import { registerPublisherPath } from '@/app/lib/services/mediamtxClient';
 import { seedDefaultRules } from '@/app/lib/defaultRules';
 
 export const runtime = 'nodejs';
@@ -119,10 +119,17 @@ export async function POST(
         location: cameraLocation,
         zone: cameraLocation,
         worksiteId,
-        status: 'online',
+        // Starts offline: it only goes online once the on-site Pi pushes video and the
+        // detector sees frames. 'online' here made a brand-new camera look live.
+        status: 'offline',
         metadata: {
           aiEnabled,
           overlayEnabled,
+          // Push mode: the camera sits on the customer's private network, which the cloud
+          // can't reach. The on-site Pi pushes into MediaMTX at /<camera id>, and the
+          // detector reads it from there (list-for-detection keys off ingestMode/mediamtxPath).
+          // ingestUrl keeps the LAN address as the Pi's source, for the install.
+          ingestMode: 'push',
         },
       },
       select: {
@@ -143,22 +150,17 @@ export async function POST(
     // Step 7b: Seed predefined detection rules
     await seedDefaultRules(camera.id, prisma);
 
-    // Step 8: Add stream to MediaMTX (use camera ID as stream name)
+    // Step 8: Link the camera to its MediaMTX path (= its id) and make sure that path
+    // accepts a publisher. This used to register a PULL from the LAN address, which the
+    // cloud can never reach — and a pull-configured path refuses the Pi's push, so wizard
+    // cameras could never come online.
+    await prisma.camera.update({ where: { id: camera.id }, data: { mediamtxPath: camera.id } as any });
     const mediamtxApiUrl = process.env.MEDIAMTX_API_URL || 'http://localhost:9000';
-    const streamAdded = await addStreamToMediaMTX(mediamtxApiUrl, camera.id, rtspUrlTrimmed);
-
-    if (!streamAdded) {
-      // Rollback: delete camera from DB
-      console.error(`[API /worksites/:id/cameras] [${requestId}] ❌ Failed to add stream to MediaMTX, rolling back`);
-      await prisma.camera.delete({ where: { id: camera.id } });
-      
-      return NextResponse.json(
-        { success: false, error: 'Failed to add stream to MediaMTX' },
-        { status: 500 }
-      );
+    const pathReady = await registerPublisherPath(mediamtxApiUrl, camera.id);
+    if (!pathReady) {
+      // Not fatal: mediamtx.yml's all_others path already accepts publishers.
+      console.warn(`[API /worksites/:id/cameras] [${requestId}] publisher path not registered; relying on all_others`);
     }
-
-    console.log(`[API /worksites/:id/cameras] [${requestId}] ✅ Stream added to MediaMTX: ${camera.id}`);
 
     // Success!
     return NextResponse.json(

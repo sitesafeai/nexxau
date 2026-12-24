@@ -154,7 +154,7 @@ export async function sendInvitationEmail(
       <p><strong>${inviterName}</strong> has added you to <strong>${worksiteName}</strong>${companyName ? ` (${companyName})` : ''} on Nexxau as a <strong>${role}</strong>.</p>
       <div class="info-box">
         <p><strong>What's Next?</strong></p>
-        <p>Click the button below to complete your account setup and set your password. This link will expire in 24 hours.</p>
+        <p>Click the button below to complete your account setup and set your password. This link will expire in 72 hours (3 days).</p>
       </div>
       <p>Once you've completed your account setup, you'll have access to:</p>
       <ul>
