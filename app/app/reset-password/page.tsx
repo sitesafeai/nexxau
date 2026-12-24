@@ -220,7 +220,7 @@ function ResetPasswordPageContent() {
                 <p className="mt-1.5 text-xs text-red-300">{validationErrors.password}</p>
               )}
               <div className="mt-1.5 text-xs text-slate-400">
-                Minimum 8 characters • One uppercase • One number
+                8+ characters • uppercase + lowercase • a number • a symbol (@ $ ! % * ? &amp;)
               </div>
             </div>
 

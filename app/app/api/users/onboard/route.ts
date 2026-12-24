@@ -114,7 +114,10 @@ export async function GET(request: NextRequest) {
     // Get worksite and role information
     const worksiteAccess = user.worksiteAccess[0]; // Get first worksite (most recent)
     const worksite = worksiteAccess?.worksite;
-    const role = worksiteAccess?.role || 'WORKER';
+    // The user's real role lives on User.role (COMPANY_ADMIN, SUPERVISOR …). WorksiteUser.role
+    // is a coarser per-site enum (ADMIN/WORKER), so showing it made a company admin read
+    // "WORKER" on this screen.
+    const role = (user as any).role || worksiteAccess?.role || 'WORKER';
 
     return NextResponse.json({
       success: true,
@@ -265,15 +268,21 @@ export async function POST(request: NextRequest) {
     // Client-sent role values are IGNORED to prevent privilege escalation
     
     // Get role from worksite access (source of truth)
-    const worksiteAccess = user.worksiteAccess[0];
-    if (!worksiteAccess) {
+    // A company admin is invited at the company level, usually before any worksite
+    // exists (Onboarding: company intake → invite → worksite intake), so there may be
+    // no WorksiteUser row yet. That used to hard-fail with "No worksite access found"
+    // and the first customer admin could never finish setup. Company-level users are
+    // fine; site-level users still need their site row.
+    const worksiteAccess = user.worksiteAccess[0] ?? null;
+    const companyLevel = !!user.companyId;
+    if (!worksiteAccess && !companyLevel) {
       return NextResponse.json(
-        { success: false, error: 'No worksite access found for this invitation' },
+        { success: false, error: 'This invitation is not linked to a company or worksite. Ask your admin to re-send it.' },
         { status: 400 }
       );
     }
 
-    const assignedRole = worksiteAccess.role; // Role from database, not client
+    const assignedRole = (user as any).role || worksiteAccess?.role; // From the database, never the client
 
     // Log if client attempted to send role (security monitoring)
     if (body.role) {
@@ -288,7 +297,15 @@ export async function POST(request: NextRequest) {
     console.log('[ONBOARD POST] Updating user:', user.id, user.email);
     
     // Get the worksiteId from worksiteAccess to set as primary
-    const primaryWorksiteId = worksiteAccess?.worksiteId || null;
+    let primaryWorksiteId = worksiteAccess?.worksiteId || null;
+    if (!primaryWorksiteId && user.companyId) {
+      const firstSite = await prisma.worksite.findFirst({
+        where: { companyId: user.companyId },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      primaryWorksiteId = firstSite?.id ?? null;
+    }
     
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
@@ -313,19 +330,21 @@ export async function POST(request: NextRequest) {
     });
 
     // Runtime assertion: Verify role was not changed
-    const verifyWorksiteAccess = await prisma.worksiteUser.findUnique({
-      where: {
-        userId_worksiteId: {
-          userId: updatedUser.id,
-          worksiteId: worksiteAccess.worksiteId
-        }
-      },
-      select: {
-        role: true
-      }
-    });
+    const verifyWorksiteAccess = worksiteAccess
+      ? await prisma.worksiteUser.findUnique({
+          where: {
+            userId_worksiteId: {
+              userId: updatedUser.id,
+              worksiteId: worksiteAccess.worksiteId
+            }
+          },
+          select: {
+            role: true
+          }
+        })
+      : null;
 
-    if (verifyWorksiteAccess && verifyWorksiteAccess.role !== assignedRole) {
+    if (verifyWorksiteAccess && worksiteAccess && verifyWorksiteAccess.role !== worksiteAccess.role) {
       console.error(`[SECURITY] CRITICAL: Role changed during onboarding! Expected: ${assignedRole}, Got: ${verifyWorksiteAccess.role}`);
       // Don't fail the request, but log the critical error
     }

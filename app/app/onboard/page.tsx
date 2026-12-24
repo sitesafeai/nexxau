@@ -354,7 +354,7 @@ function OnboardPageContent() {
                 <p className="mt-1.5 text-xs text-red-600">{validationErrors.password}</p>
               )}
               <div className="mt-1.5 text-xs text-gray-500">
-                Minimum 8 characters • One uppercase • One number
+                8+ characters • uppercase + lowercase • a number • a symbol (@ $ ! % * ? &amp;)
               </div>
             </div>
 
