@@ -444,7 +444,10 @@ export const ALERT_ACTIONS = [
   { id: 'send_email',       name: 'Send Email',             description: 'Email notification to supervisors' },
   { id: 'log_event',        name: 'Log Event',              description: 'Log to system logs only' },
   { id: 'notify_dashboard', name: 'Dashboard Notification', description: 'Show real-time notification on dashboard' },
-  { id: 'send_sms',         name: 'Send SMS',               description: 'SMS notification to emergency contacts', comingSoon: true },
+  // SMS stays "Coming soon" until the Twilio A2P 10DLC campaign is approved. To turn it on:
+  // set NEXT_PUBLIC_SMS_ENABLED=true on the Railway app service and redeploy (NEXT_PUBLIC_
+  // values are baked in at build time, so a restart alone won't do it).
+  { id: 'send_sms',         name: 'Send SMS',               description: 'Text alert to people on this site who turned on SMS alerts', comingSoon: process.env.NEXT_PUBLIC_SMS_ENABLED !== 'true' },
   { id: 'sound_alarm',      name: 'Sound Alarm',            description: 'Trigger audible alarm on-site', comingSoon: true },
   { id: 'capture_video',    name: 'Capture Video',          description: 'Record 30-second video clip as evidence', comingSoon: true },
 ];
