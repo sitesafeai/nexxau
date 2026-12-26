@@ -1241,3 +1241,19 @@ enum FpDisputeStatus {
   UPHELD    // Dispute accepted — ruling reversed to false positive
   REJECTED  // Dispute rejected — original ruling stands
 }
+
+/// A2P 10DLC consent record: one row per opt-in. revokedAt set when they reply STOP.
+model SmsConsent {
+  id          String    @id @default(cuid())
+  phoneNumber String
+  name        String
+  company     String?
+  consentText String
+  source      String
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([phoneNumber])
+}

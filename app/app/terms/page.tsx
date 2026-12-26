@@ -126,12 +126,25 @@ export default function TermsPage() {
               These terms shall be governed by and construed in accordance with the laws of the State of Florida, without regard to its conflict of law provisions.
             </p>
 
-            <h2 className="text-2xl font-bold text-white mb-6">14. Changes to Terms</h2>
+            <h2 className="text-2xl font-bold text-white mb-6">14. SMS Safety Alerts</h2>
+            <p className="text-gray-300 mb-4">
+              Nexxau SMS Safety Alerts are optional automated text messages that tell safety staff when a camera detects a PPE violation (for example, a missing hard hat or safety vest) on a site they are responsible for. You can sign up at nexxau.com/sms. Signing up is not required to use Nexxau or to buy any Nexxau service.
+            </p>
+            <ul className="text-gray-300 mb-6 space-y-2">
+              <li>• Message frequency varies with site activity.</li>
+              <li>• Message and data rates may apply.</li>
+              <li>• Reply STOP to any message to cancel. You will receive one confirmation text and no further messages.</li>
+              <li>• Reply HELP for help, or email support@nexxau.com.</li>
+              <li>• Carriers are not liable for delayed or undelivered messages.</li>
+              <li>• Your mobile information is handled as described in our Privacy Policy and is never shared with third parties for marketing.</li>
+            </ul>
+
+            <h2 className="text-2xl font-bold text-white mb-6">15. Changes to Terms</h2>
             <p className="text-gray-300 mb-4">
               We reserve the right to modify these terms at any time. We will notify users of any material changes by posting the new terms on this page and updating the "Last Updated" date.
             </p>
 
-            <h2 className="text-2xl font-bold text-white mb-6">15. Contact Information</h2>
+            <h2 className="text-2xl font-bold text-white mb-6">16. Contact Information</h2>
             <p className="text-gray-300 mb-4">
               If you have any questions about these terms, please contact us at:
             </p>
@@ -144,7 +157,7 @@ export default function TermsPage() {
             </div>
 
             <div className="text-sm text-gray-400 mt-8 pt-6 border-t border-gray-700">
-              <p>Last Updated: January 2024</p>
+              <p>Last Updated: December 2026</p>
             </div>
           </div>
         </div>
