@@ -1,9 +1,24 @@
+import twilio from 'twilio';
+import { revokeSmsConsent } from '../../../lib/sms-consent-server';
 import { NextRequest, NextResponse } from 'next/server';
 import { smsService } from '../../../lib/sms-service';
 
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
+
+    // Only accept callbacks genuinely signed by Twilio. Without this, anyone could POST fake
+    // delivery statuses (the server must not trust what it receives).
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    if (authToken) {
+      const params: Record<string, string> = {};
+      formData.forEach((v, k) => { params[k] = String(v); });
+      const url = `${process.env.NEXT_PUBLIC_APP_URL}/api/sms/status-callback`;
+      const sig = request.headers.get('x-twilio-signature') || '';
+      if (!twilio.validateRequest(authToken, sig, url, params)) {
+        return NextResponse.json({ error: 'Invalid signature' }, { status: 403 });
+      }
+    }
     
     const messageId = formData.get('MessageSid') as string;
     const status = formData.get('MessageStatus') as string;
@@ -12,6 +27,12 @@ export async function POST(request: NextRequest) {
 
     if (!messageId || !status) {
       return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
+    }
+
+    // 21610 = the recipient replied STOP. Record the opt-out so we never text them again.
+    if (errorCode === '21610') {
+      const to = formData.get('To') as string | null;
+      if (to) await revokeSmsConsent(to);
     }
 
     // Handle the status callback

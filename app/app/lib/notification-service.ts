@@ -1,3 +1,4 @@
+import { filterToConsented } from './sms-consent-server';
 import { sendResendHtml, getResendFromAddress, isResendConfigured } from './resend-mail';
 
 interface SMSConfig {
@@ -196,7 +197,12 @@ ${data.metrics ? `System Metrics:\n${Object.entries(data.metrics).map(([key, val
 
     try {
       const template = this.getTemplate(notification.template, notification.data);
-      const recipients = Array.isArray(notification.to) ? notification.to : [notification.to];
+      const requested = Array.isArray(notification.to) ? notification.to : [notification.to];
+      // Only text numbers that opted in themselves (Settings → SMS Safety Alerts).
+      const recipients = await filterToConsented(requested);
+      if (recipients.length < requested.length) {
+        console.warn(`[SMS] Skipped ${requested.length - recipients.length} recipient(s) with no active SMS opt-in`);
+      }
 
       for (const recipient of recipients) {
         await this.smsClient.messages.create({

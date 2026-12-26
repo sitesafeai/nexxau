@@ -13,7 +13,9 @@ Sentry.init({
   
   // This sets the sample rate to be 10%. You may want this to be 100% while
   // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
+  // 0 = never record ordinary sessions. Replays are only captured when an error happens
+  // (text masked, media blocked) and are disclosed in the Privacy Policy.
+  replaysSessionSampleRate: 0,
   
   // You can remove this option if you're not planning to use the Sentry Session Replay feature:
   integrations: [

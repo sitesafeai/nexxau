@@ -103,6 +103,11 @@ export default function PrivacyPage() {
               <strong className="text-white">No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</strong> Text messaging originator opt-in data and consent will not be shared with any third parties, except with the service providers (such as our SMS delivery provider) that send the messages on our behalf. We do not sell or rent mobile numbers.
             </p>
 
+            <h2 className="text-2xl font-bold text-white mb-6">Error Monitoring</h2>
+            <p className="text-gray-300 mb-6">
+              We use Sentry to find and fix bugs. When an error happens in the Nexxau app, Sentry may capture a short replay of the page interactions that led to it (clicks, page changes and layout). All text on the page is masked and all images and video are blocked in these replays, so they do not show your content or camera footage. We do not record ordinary sessions.
+            </p>
+
             <h2 className="text-2xl font-bold text-white mb-6">Cookies and Tracking</h2>
             <p className="text-gray-300 mb-4">
               We use cookies and similar tracking technologies to collect information about your browsing activities and to understand and save your preferences for future visits. You can control cookie settings through your browser preferences.

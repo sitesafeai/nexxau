@@ -61,7 +61,7 @@ function AlertBuilderPageContent() {
   const [smsCustomInput, setSmsCustomInput] = useState('');
   const [emailCustomInput, setEmailCustomInput] = useState('');
   const [worksiteWorkers, setWorksiteWorkers] = useState<
-    Array<{ id: string; name: string | null; email: string | null; phoneNumber: string | null }>
+    Array<{ id: string; name: string | null; email: string | null; phoneNumber: string | null; smsPhone: string | null }>
   >([]);
   const [rosterLoading, setRosterLoading] = useState(false);
 
@@ -142,11 +142,12 @@ function AlertBuilderPageContent() {
         if (cancelled) return;
         if (j.success && Array.isArray(j.data)) {
           setWorksiteWorkers(
-            j.data.map((u: { id: string; name?: string | null; email?: string | null; phoneNumber?: string | null }) => ({
+            j.data.map((u: { id: string; name?: string | null; email?: string | null; phoneNumber?: string | null; smsPhone?: string | null }) => ({
               id: u.id,
               name: u.name ?? null,
               email: u.email ?? null,
               phoneNumber: u.phoneNumber ?? null,
+              smsPhone: u.smsPhone ?? null,
             }))
           );
         }
@@ -432,7 +433,7 @@ function AlertBuilderPageContent() {
   };
 
   const rosterPhoneSet = new Set(
-    worksiteWorkers.map((w) => w.phoneNumber?.trim()).filter(Boolean) as string[]
+    worksiteWorkers.map((w) => w.smsPhone?.trim()).filter(Boolean) as string[]
   );
   const smsRecipientsCustomOnly = formData.smsRecipients.filter((r) => !rosterPhoneSet.has(r.trim()));
 
@@ -1012,7 +1013,7 @@ function AlertBuilderPageContent() {
                 <div>
                   <label className="block text-gray-300 font-medium mb-2">SMS recipients *</label>
                   <p className="text-gray-500 text-sm mb-3">
-                    Select people on this worksite or add a custom number. Use E.164 format when possible (e.g. +1…).
+                    Only people on this worksite who turned on text alerts themselves (Settings → SMS Safety Alerts) can be picked. Carriers require each person's own consent.
                   </p>
                   {!worksiteParam && (
                     <p className="text-amber-400 text-sm mb-3 rounded-lg border border-amber-700/50 bg-amber-900/20 px-3 py-2">
@@ -1023,7 +1024,7 @@ function AlertBuilderPageContent() {
                   {rosterLoading && <p className="text-gray-400 text-sm mb-2">Loading team…</p>}
                   <div className="space-y-2 rounded-xl border border-gray-700/60 bg-gray-900/40 p-3">
                     {worksiteWorkers.map((w) => {
-                      const phone = w.phoneNumber?.trim();
+                      const phone = w.smsPhone?.trim();
                       const checked = phone ? formData.smsRecipients.some((x) => x.trim() === phone) : false;
                       return (
                         <label
@@ -1044,7 +1045,7 @@ function AlertBuilderPageContent() {
                             {phone ? (
                               <div className="text-sm text-gray-400">{phone}</div>
                             ) : (
-                              <div className="text-sm text-gray-500">No phone on file</div>
+                              <div className="text-sm text-gray-500">Not signed up for texts. They can turn it on in Settings.</div>
                             )}
                           </div>
                         </label>
@@ -1053,40 +1054,6 @@ function AlertBuilderPageContent() {
                     {worksiteParam && !rosterLoading && worksiteWorkers.length === 0 && (
                       <p className="text-gray-500 text-sm">No worksite users found.</p>
                     )}
-                  </div>
-                  {smsRecipientsCustomOnly.length > 0 && (
-                    <div className="mt-3 space-y-2">
-                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Custom numbers</p>
-                      {smsRecipientsCustomOnly.map((phone) => (
-                        <div key={phone} className="flex items-center gap-2 rounded-lg bg-gray-900/60 px-3 py-2">
-                          <span className="flex-1 truncate text-sm text-gray-200">{phone}</span>
-                          <button
-                            type="button"
-                            onClick={() => removeSmsValue(phone)}
-                            className="shrink-0 rounded-md bg-red-600/80 px-2 py-1 text-xs text-white hover:bg-red-600"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <input
-                      type="tel"
-                      value={smsCustomInput}
-                      onChange={(e) => setSmsCustomInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSms())}
-                      placeholder="+1234567890"
-                      className="flex-1 rounded-lg border border-gray-700 bg-gray-900 px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={addCustomSms}
-                      className="rounded-lg bg-slate-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-500"
-                    >
-                      Add custom
-                    </button>
                   </div>
                 </div>
               )}

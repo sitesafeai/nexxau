@@ -1,3 +1,4 @@
+import { hasActiveSmsConsent } from './sms-consent-server';
 import { prisma } from './prisma';
 import { broadcastNotification } from './websocket';
 import { ADMIN_ROLES } from './roles';
@@ -143,6 +144,10 @@ Reply STOP to unsubscribe from safety alerts.`;
     violation: SafetyViolationSMS
   ): Promise<boolean> {
     if (!this.smsClient) return false;
+    if (!(await hasActiveSmsConsent(phoneNumber))) {
+      console.warn(`[SMS] Skipped ${phoneNumber.slice(0, 5)}…: no active SMS opt-in`);
+      return false;
+    }
 
     try {
       // Use MessagingServiceSid if available, otherwise use fromNumber
@@ -289,7 +294,7 @@ Reply STOP to unsubscribe from safety alerts.`;
         where: { messageId }
       });
 
-      if (smsRecord && this.smsClient) {
+      if (smsRecord && this.smsClient && (await hasActiveSmsConsent(smsRecord.phoneNumber))) {
         // Retry sending SMS
         const twilioMessage = await this.smsClient.messages.create({
           body: smsRecord.message,

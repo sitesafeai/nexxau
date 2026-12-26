@@ -1,3 +1,5 @@
+import { filterToConsented } from '@/app/lib/sms-consent-server';
+import { clampConfidence } from '@/app/lib/rule-validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { logger } from '@/app/lib/logger';
@@ -107,11 +109,11 @@ export async function PATCH(
     if (body.name !== undefined) updateData.name = body.name;
     if (body.description !== undefined) updateData.description = body.description;
     if (body.severity !== undefined) updateData.severity = body.severity;
-    if (body.confidenceThreshold !== undefined) updateData.confidenceThreshold = body.confidenceThreshold;
+    if (body.confidenceThreshold !== undefined) updateData.confidenceThreshold = clampConfidence(body.confidenceThreshold, 0.5);
     if (body.smsEnabled !== undefined) updateData.smsEnabled = body.smsEnabled;
     if (body.emailEnabled !== undefined) updateData.emailEnabled = body.emailEnabled;
     if (body.dashboardEnabled !== undefined) updateData.dashboardEnabled = body.dashboardEnabled;
-    if (body.smsRecipients !== undefined) updateData.smsRecipients = body.smsRecipients;
+    if (body.smsRecipients !== undefined) updateData.smsRecipients = await filterToConsented(body.smsRecipients);
     if (body.emailRecipients !== undefined) updateData.emailRecipients = body.emailRecipients;
     if (body.triggerConditions !== undefined) updateData.triggerConditions = body.triggerConditions;
     if (body.alertSettings !== undefined) updateData.alertSettings = body.alertSettings;
@@ -149,7 +151,7 @@ export async function PATCH(
       const conditions = (body.conditions as Record<string, any>) || {};
 
       if (body.minConfidence !== undefined && body.confidenceThreshold === undefined) {
-        updateData.confidenceThreshold = body.minConfidence;
+        updateData.confidenceThreshold = clampConfidence(body.minConfidence, 0.5);
       }
       if (body.detectionCriteria === undefined) {
         updateData.detectionCriteria = {

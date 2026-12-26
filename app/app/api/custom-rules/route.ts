@@ -1,3 +1,5 @@
+import { filterToConsented } from '@/app/lib/sms-consent-server';
+import { clampConfidence } from '@/app/lib/rule-validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { logger } from '@/app/lib/logger';
@@ -193,7 +195,7 @@ export async function POST(request: NextRequest) {
     // manually touching the confidence slider silently required a stricter bar than the
     // detector itself, and detections in the 0.5-0.6 range would show up in DetectionLog but
     // could never trigger an alert. If you change YOLO_CONFIDENCE on Railway, change this too.
-    const minConfidence: number = body.minConfidence ?? body.confidenceThreshold ?? 0.5;
+    const minConfidence: number = clampConfidence(body.minConfidence ?? body.confidenceThreshold, 0.5);
 
     // Detection criteria
     let detectionType: string;
@@ -241,7 +243,9 @@ export async function POST(request: NextRequest) {
     );
     const smsEnabled   = allActions.includes('send_sms');
     const emailEnabled = allActions.includes('send_email');
-    const smsRecipients: string[]   = body.smsRecipients   || alertSettingsJson.smsRecipients   || [];
+    // Only numbers that opted in themselves (Settings → SMS Safety Alerts) can be saved on a rule.
+    const smsRecipients: string[]   = await filterToConsented(body.smsRecipients || alertSettingsJson.smsRecipients || []);
+    alertSettingsJson.smsRecipients = smsRecipients;
     const emailRecipients: string[] = body.emailRecipients || alertSettingsJson.emailRecipients || [];
 
     // ── severity validation ──────────────────────────────────────────────────

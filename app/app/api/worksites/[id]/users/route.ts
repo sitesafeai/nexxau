@@ -1,3 +1,4 @@
+import { optedInPhonesByUser } from '@/app/lib/sms-consent-server';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { getServerSession } from 'next-auth';
@@ -98,8 +99,12 @@ export async function GET(
       }
     }
 
+    // Who has opted in to SMS alerts themselves (Settings → SMS Safety Alerts).
+    const smsByUser = await optedInPhonesByUser(worksiteUsers.map((wu: any) => wu.user.id as string));
+
     // Format response with WorksiteUser role and status
     const users = worksiteUsers.map(wu => ({
+      smsPhone: smsByUser.get((wu as any).user.id) ?? null,
       id: wu.user.id,
       name: wu.user.name,
       email: wu.user.email,
