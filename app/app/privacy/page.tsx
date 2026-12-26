@@ -97,7 +97,7 @@ export default function PrivacyPage() {
 
             <h2 className="text-2xl font-bold text-white mb-6">SMS / Text Messaging</h2>
             <p className="text-gray-300 mb-4">
-              If you sign up for Nexxau SMS Safety Alerts (for example at nexxau.com/sms), we collect your name, mobile number, company and a record of your consent (the consent wording, date, time and IP address). We use your mobile number only to send the safety alerts you signed up for and to respond to HELP and STOP requests. Message frequency varies. Message and data rates may apply. Reply STOP at any time to opt out, or HELP for help.
+              If you turn on Nexxau SMS Safety Alerts in your account Settings, we collect your name, mobile number, company and a record of your consent (the consent wording, date, time and IP address). We use your mobile number only to send the safety alerts you signed up for and to respond to HELP and STOP requests. Message frequency varies. Message and data rates may apply. Reply STOP at any time to opt out, or HELP for help.
             </p>
             <p className="text-gray-300 mb-6">
               <strong className="text-white">No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</strong> Text messaging originator opt-in data and consent will not be shared with any third parties, except with the service providers (such as our SMS delivery provider) that send the messages on our behalf. We do not sell or rent mobile numbers.

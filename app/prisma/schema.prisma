@@ -1245,6 +1245,7 @@ enum FpDisputeStatus {
 /// A2P 10DLC consent record: one row per opt-in. revokedAt set when they reply STOP.
 model SmsConsent {
   id          String    @id @default(cuid())
+  userId      String?
   phoneNumber String
   name        String
   company     String?
@@ -1256,4 +1257,5 @@ model SmsConsent {
   revokedAt   DateTime?
 
   @@index([phoneNumber])
+  @@index([userId])
 }

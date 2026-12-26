@@ -15,6 +15,7 @@ import SafetyScoreCard from '../components/SafetyScoreCard';
 import { formatRoleLabel, isAdminRole, normalizeRole } from '../lib/roles';
 import DetectionFeedback from '../components/DetectionFeedback';
 import CreateWorksiteModal from '../components/modals/CreateWorksiteModal';
+import SmsAlertsCard from '../components/settings/SmsAlertsCard';
 import {
   OverviewSkeleton,
   GlobalDashboardSkeleton,
@@ -5588,6 +5589,9 @@ function SettingsPage({ currentUser }: { currentUser: any }) {
           </div>
         </div>
       </div>
+
+      {/* SMS Safety Alerts (A2P 10DLC opt-in) */}
+      <SmsAlertsCard />
 
       {/* Change Password */}
       <div className="bg-slate-800/50 border border-slate-700/50 rounded">

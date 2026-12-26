@@ -128,7 +128,7 @@ export default function TermsPage() {
 
             <h2 className="text-2xl font-bold text-white mb-6">14. SMS Safety Alerts</h2>
             <p className="text-gray-300 mb-4">
-              Nexxau SMS Safety Alerts are optional automated text messages that tell safety staff when a camera detects a PPE violation (for example, a missing hard hat or safety vest) on a site they are responsible for. You can sign up at nexxau.com/sms. Signing up is not required to use Nexxau or to buy any Nexxau service.
+              Nexxau SMS Safety Alerts are optional automated text messages that tell safety staff when a camera detects a PPE violation (for example, a missing hard hat or safety vest) on a site they are responsible for. You can turn them on or off in your account Settings (Settings → SMS Safety Alerts). Program details: nexxau.com/sms. Signing up is not required to use Nexxau or to buy any Nexxau service.
             </p>
             <ul className="text-gray-300 mb-6 space-y-2">
               <li>• Message frequency varies with site activity.</li>
