@@ -154,7 +154,7 @@ Reply STOP to unsubscribe from safety alerts.`;
       const messageOptions: any = {
         body: message,
         to: phoneNumber,
-        statusCallback: `${process.env.NEXT_PUBLIC_APP_URL}/api/sms/status-callback`
+        statusCallback: `${(process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://nexxau.com').replace(/\/$/, '')}/api/sms/status-callback`
       };
 
       // Check if MessagingServiceSid is configured

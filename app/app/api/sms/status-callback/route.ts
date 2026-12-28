@@ -13,7 +13,10 @@ export async function POST(request: NextRequest) {
     if (authToken) {
       const params: Record<string, string> = {};
       formData.forEach((v, k) => { params[k] = String(v); });
-      const url = `${process.env.NEXT_PUBLIC_APP_URL}/api/sms/status-callback`;
+      // Not NEXT_PUBLIC_APP_URL: NEXT_PUBLIC_ values are inlined at build time and are empty in
+      // the Docker build. NEXTAUTH_URL is read at runtime. Must match the URL Twilio calls exactly.
+      const base = (process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://nexxau.com').replace(/\/$/, '');
+      const url = `${base}/api/sms/status-callback`;
       const sig = request.headers.get('x-twilio-signature') || '';
       if (!twilio.validateRequest(authToken, sig, url, params)) {
         return NextResponse.json({ error: 'Invalid signature' }, { status: 403 });

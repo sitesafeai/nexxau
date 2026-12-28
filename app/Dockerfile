@@ -11,6 +11,14 @@ RUN npm install --prefer-offline
 # Copy the rest of app source
 COPY . .
 
+# NEXT_PUBLIC_* values are baked into the app at BUILD time. Railway only passes a
+# service variable into a Docker build if it is declared as an ARG here, so any
+# NEXT_PUBLIC_ flag the app needs must be listed below or it builds as empty.
+ARG NEXT_PUBLIC_SMS_ENABLED
+ENV NEXT_PUBLIC_SMS_ENABLED=$NEXT_PUBLIC_SMS_ENABLED
+ARG NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+
 # prisma generate + next build
 RUN npm run build
 
