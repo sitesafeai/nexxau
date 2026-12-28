@@ -20,9 +20,12 @@
  *     -d '{"path":"$MTX_PATH","event":"disconnected"}'
  */
 
+import { notifyCameraOffline, notifyCameraOnline } from '@/app/lib/camera-offline-email';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { writeAuditLog } from '@/app/lib/audit';
+
+const OFFLINE_GRACE_MS = 90_000; // matches the heartbeat sweep's 90 s threshold
 
 const INTERNAL_TOKEN = process.env.INTERNAL_SERVICE_TOKEN ?? '';
 
@@ -106,6 +109,24 @@ export async function POST(req: NextRequest) {
   });
 
   console.log(`[stream-event] ${camera.name} (${camera.id}) → ${newStatus}`);
+
+  // Camera status emails. MediaMTX flips status here the instant a stream starts/stops,
+  // so the heartbeat sweep never sees the transition: the emails must be triggered here.
+  const camRef = { id: camera.id, name: camera.name ?? null, worksiteId: camera.worksiteId ?? null };
+  if (isConnected) {
+    notifyCameraOnline(camRef).catch((e: any) => console.warn('[stream-event] back-online email failed:', e?.message));
+  } else if (camera.status !== 'offline') {
+    // Streams blip and reconnect within seconds (the push script retries every 3 s), so
+    // only email if the camera is STILL offline after a grace period.
+    setTimeout(async () => {
+      try {
+        const now = await prisma.camera.findUnique({ where: { id: camera.id }, select: { status: true } });
+        if (now?.status === 'offline') await notifyCameraOffline(camRef, new Date(Date.now() - OFFLINE_GRACE_MS));
+      } catch (e: any) {
+        console.warn('[stream-event] offline email failed:', e?.message);
+      }
+    }, OFFLINE_GRACE_MS);
+  }
 
   return NextResponse.json({ ok: true, matched: true, cameraId: camera.id, status: newStatus });
 }
