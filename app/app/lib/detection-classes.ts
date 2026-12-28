@@ -438,12 +438,13 @@ export const DETECTION_TYPES = [
   { id: 'behavior_violation', name: 'Unsafe Behavior', description: 'Alert on dangerous behavior (running, climbing without harness)' }
 ];
 
-// Actions that can be triggered
+// Notification channels a rule can use. Only list things /api/yolo/ingest actually acts on.
+// "Create Alert", "Log Event" and "Dashboard Notification" used to be listed here, but ingest
+// ALWAYS saves the alert, logs it and shows it in the dashboard, so those checkboxes did
+// nothing (unticking "Create Alert" still created alerts). 'create_alert' is still kept in
+// the rule's actions array behind the scenes for older code that expects it.
 export const ALERT_ACTIONS = [
-  { id: 'create_alert',     name: 'Create Alert',           description: 'Create alert record in database' },
-  { id: 'send_email',       name: 'Send Email',             description: 'Email notification to supervisors' },
-  { id: 'log_event',        name: 'Log Event',              description: 'Log to system logs only' },
-  { id: 'notify_dashboard', name: 'Dashboard Notification', description: 'Show real-time notification on dashboard' },
+  { id: 'send_email',       name: 'Send Email',             description: 'Email the people you pick, with a snapshot of what the camera saw' },
   // SMS stays "Coming soon" until the Twilio A2P 10DLC campaign is approved. To turn it on:
   // set NEXT_PUBLIC_SMS_ENABLED=true on the Railway app service and redeploy (NEXT_PUBLIC_
   // values are baked in at build time, so a restart alone won't do it).

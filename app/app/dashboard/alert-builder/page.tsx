@@ -38,7 +38,7 @@ function AlertBuilderPageContent() {
     objectClass: 'person_detected',
     minConfidence: 0.5,
     severity: 'high',
-    actions: ['create_alert', 'log_event', 'send_email'],
+    actions: ['create_alert', 'send_email'],
     cameraIds: [] as string[],
     zoneCoordinates: null as any,
     // Optional polygon this rule is limited to — an id from Camera.metadata.zones.
@@ -940,8 +940,11 @@ function AlertBuilderPageContent() {
               <h2 className="text-2xl font-bold text-white mb-6">Alert Actions</h2>
 
               <div>
+                <div className="mb-4 rounded-lg border border-blue-700/40 bg-blue-900/20 px-4 py-3 text-sm text-blue-100">
+                  Every alert is always saved and shown in your dashboard&apos;s Alerts tab, with a snapshot.
+                </div>
                 <label className="block text-gray-300 font-medium mb-3">
-                  What should happen when this alert triggers? *
+                  How should people be notified?
                 </label>
                 <div className="space-y-3">
                   {ALERT_ACTIONS.map(action => (
@@ -1235,10 +1238,12 @@ function AlertBuilderPageContent() {
                 </div>
 
                 <div>
-                  <label className="text-gray-400 text-sm">Actions ({formData.actions.length})</label>
+                  <label className="text-gray-400 text-sm">Notifications</label>
                   <div className="flex flex-wrap gap-2 mt-2">
+                    <span className="px-3 py-1 bg-gray-700 text-white rounded-lg text-sm font-medium">Saved to dashboard</span>
                     {formData.actions.map(actionId => {
                       const action = ALERT_ACTIONS.find(a => a.id === actionId);
+                      if (!action) return null;
                       return (
                         <span key={actionId} className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm font-medium">
                           {action?.name}
