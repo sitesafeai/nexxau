@@ -1991,7 +1991,8 @@ function SitesTab({ currentSite }: { currentSite: any }) {
   const isSiteAdmin = userRole === 'SITE_ADMIN';
   
   // Permission checks for each button - Super Admin has full access to everything
-  const canManageUsers = isSuperAdmin || isCompanyAdmin; // Super Admin and Company Admin can manage users
+  // Site admins manage their own site's users too (the worksite users API checks the site role).
+  const canManageUsers = isSuperAdmin || isCompanyAdmin || isSiteAdmin;
   const canConfigureAlerts = isSuperAdmin || isCompanyAdmin || isSiteAdmin;
   const canViewAnalytics = true; // Everyone can view analytics
 

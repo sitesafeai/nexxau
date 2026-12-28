@@ -103,11 +103,19 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // A company admin stays a company admin even if they also have a site membership.
+    // A site-level "ADMIN" is a SITE admin: returned raw, normalizeRole() maps 'ADMIN' to
+    // COMPANY_ADMIN, which labelled site admins "Company Admin" across the dashboard.
+    const globalRole = String(user.role);
+    let roleOut: string = String(effectiveRole);
+    if (globalRole === 'COMPANY_ADMIN' || globalRole === 'SUPER_ADMIN') roleOut = globalRole;
+    else if (roleOut === 'ADMIN') roleOut = 'SITE_ADMIN';
+
     return NextResponse.json({
       success: true,
       data: {
         ...session.user,
-        role: effectiveRole,
+        role: roleOut,
         worksiteId: primaryWorksiteId,
         companyId: user.companyId || primaryWorksite?.companyId,
         worksiteAccess: user.worksiteAccess.map(wa => ({
