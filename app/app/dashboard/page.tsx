@@ -5550,7 +5550,10 @@ function SettingsPage({ currentUser }: { currentUser: any }) {
             <input
               type="text"
               className="block w-full border border-slate-600 bg-slate-900 text-slate-500 rounded px-3 py-2 text-sm cursor-not-allowed"
-              defaultValue={currentUser?.role || 'User'}
+              // Controlled + formatted: defaultValue was captured before currentUser loaded, so
+              // the field showed "User" (or a raw "ADMIN") instead of the real role.
+              value={formatRoleLabel(currentUser?.role)}
+              readOnly
               disabled
             />
             <p className="text-xs text-slate-500 mt-1">Contact an administrator to change your role</p>

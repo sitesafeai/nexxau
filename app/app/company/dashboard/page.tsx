@@ -30,8 +30,25 @@ interface CompanyUser {
   isActivated: boolean;
   createdAt: string;
   lastLogin: string | null;
-  worksiteAccess: { worksiteId: string; worksite: { id: string; name: string } }[];
+  worksiteAccess: { worksiteId: string; role?: string; worksite: { id: string; name: string } }[];
 }
+
+// A user's company-level role can be WORKER while a worksite makes them its ADMIN
+// (site roles override the company role on that site). Show the highest of the two so
+// the Team tab matches what they can actually do.
+const SITE_ROLE_RANK: Record<string, number> = { VIEWER: 0, WORKER: 1, SUPERVISOR: 2, ADMIN: 3 };
+function displayRole(u: CompanyUser): string {
+  if (u.role === 'COMPANY_ADMIN' || u.role === 'SUPER_ADMIN') return u.role;
+  const best = u.worksiteAccess.reduce<string | null>((acc, wu) => {
+    const r = wu.role ?? '';
+    return SITE_ROLE_RANK[r] !== undefined && (acc === null || SITE_ROLE_RANK[r] > SITE_ROLE_RANK[acc]) ? r : acc;
+  }, null);
+  const companyRank = SITE_ROLE_RANK[u.role === 'SITE_ADMIN' ? 'ADMIN' : u.role] ?? 0;
+  if (best && SITE_ROLE_RANK[best] > companyRank) return best === 'ADMIN' ? 'SITE_ADMIN' : best;
+  return u.role;
+}
+
+const siteRoleLabel = (r?: string) => (r ? r.charAt(0) + r.slice(1).toLowerCase() : '');
 
 interface BillingData {
   company: {
@@ -793,10 +810,12 @@ function TeamTab({
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3"><RoleBadge role={u.role} /></td>
+                <td className="px-4 py-3"><RoleBadge role={displayRole(u)} /></td>
                 <td className="px-4 py-3 hidden md:table-cell">
                   <span className="text-sm text-slate-400">
-                    {u.worksiteAccess.length === 0 ? 'All sites' : u.worksiteAccess.map(wu => wu.worksite.name).join(', ')}
+                    {u.worksiteAccess.length === 0
+                      ? 'All sites'
+                      : u.worksiteAccess.map(wu => wu.role ? `${wu.worksite.name} (${siteRoleLabel(wu.role)})` : wu.worksite.name).join(', ')}
                   </span>
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">

@@ -49,6 +49,7 @@ export async function GET(_request: NextRequest) {
         worksiteAccess: {
           select: {
             worksiteId: true,
+            role: true, // site-level role (ADMIN/SUPERVISOR/WORKER/VIEWER) shown on the Team tab
             worksite: { select: { id: true, name: true } },
           },
         },
