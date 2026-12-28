@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 const navigation = [
   { name: 'Home', href: '/' },
@@ -29,11 +30,7 @@ export default function MarketingNavbar({ variant = 'light' }: MarketingNavbarPr
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
-            <span className={`text-xl tracking-tight font-bold ${
-              isDark ? 'text-white' : 'text-gray-900'
-            }`}>
-              NEXXAU
-            </span>
+            <NexxauLogo dark={isDark} size={28} />
           </Link>
           <nav className="hidden md:flex items-center gap-8">
             {navigation.map((item) => (

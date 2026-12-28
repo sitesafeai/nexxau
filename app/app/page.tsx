@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { AlertTriangle, Eye, Shield, Camera, CheckCircle, ArrowRight } from 'lucide-react';
 import MarketingNavbar from './components/MarketingNavbar';
 import HomePageBanner from './components/HomePageBanner';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 export const metadata: Metadata = {
   title: 'AI-Powered PPE Compliance Monitoring for Construction Sites | Nexxau',
@@ -286,8 +287,7 @@ export default function HomePage() {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <Image src="/nexxau-logo.png" alt="Nexxau Logo" width={24} height={24} className="w-6 h-6 object-contain" />
-                <span className="text-white font-bold">NEXXAU</span>
+                <NexxauLogo size={24} />
               </div>
               <p className="text-sm text-[#8b9bb1]">AI-powered safety monitoring for construction and industrial sites.</p>
             </div>

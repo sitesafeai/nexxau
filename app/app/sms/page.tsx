@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SMS_CONSENT_TEXT } from '../lib/sms-consent';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 // Public, unlinked page for carrier (A2P 10DLC) reviewers. The real opt-in lives behind login in
 // Dashboard → Settings → SMS Safety Alerts; this page shows exactly what users see there.
@@ -10,7 +11,7 @@ export default function SmsProgramPage() {
     <div className="min-h-screen bg-gray-900 text-gray-300">
       <header className="border-b border-white/10">
         <div className="container mx-auto px-6 py-4">
-          <Link href="/" className="text-xl tracking-tight text-white font-bold">NEXXAU</Link>
+          <Link href="/" className="inline-flex items-center"><NexxauLogo size={28} /></Link>
         </div>
       </header>
 

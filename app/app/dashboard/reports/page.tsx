@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Download, Shield, AlertTriangle, Camera, Activity, Clock, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 type ViolationRow   = { type: string; count: number; color: string };
@@ -233,7 +234,7 @@ function ReportsPageContent() {
             </div>
             {/* NEXXAU wordmark */}
             <div className="text-right no-print">
-              <span className="text-lg font-black tracking-widest text-white">NEXXAU</span>
+              <NexxauLogo size={24} />
               <p className="text-[10px] text-slate-500 tracking-wide">AI Safety Platform</p>
             </div>
           </div>

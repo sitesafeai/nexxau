@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 export default function PrivacyPage() {
   return (
@@ -10,7 +11,7 @@ export default function PrivacyPage() {
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center">
             <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <span className="text-xl tracking-tight text-white font-bold">NEXXAU</span>
+              <NexxauLogo size={28} />
             </Link>
           </div>
         </div>

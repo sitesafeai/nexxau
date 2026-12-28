@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Archivo } from "next/font/google";
 import "./globals.css";
 import SessionProviderWrapper from "./components/SessionProviderWrapper";
 import Navigation from "./components/Navigation";
@@ -7,6 +7,8 @@ import ConditionalNavigation from "./components/ConditionalNavigation";
 import BillingBanner from "./components/BillingBanner";
 
 const inter = Inter({ subsets: ["latin"] });
+// Brand wordmark font (NexxauWordmark reads --font-archivo).
+const archivo = Archivo({ subsets: ["latin"], weight: ["800"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
   title: "Nexxau — AI PPE Compliance Monitoring",
@@ -29,11 +31,11 @@ export const metadata: Metadata = {
   // relative path or absolute path", so absolute URLs buy nothing here.
   icons: {
     icon: [
-      { url: "/nexxau-logo.png", type: "image/png", sizes: "500x500" },
+      { url: "/nexxau-logo.png", type: "image/png", sizes: "512x512" },
       { url: "/favicon.ico", sizes: "any" },
     ],
     shortcut: ["/favicon.ico"],
-    apple: [{ url: "/nexxau-logo.png", sizes: "180x180" }],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180" }],
   },
   openGraph: {
     title: "Nexxau — AI PPE Compliance Monitoring",
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
     siteName: "Nexxau",
     images: [
       {
-        url: "/og-image.svg",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "Nexxau PPE Compliance Monitoring",
@@ -56,7 +58,7 @@ export const metadata: Metadata = {
     title: "Nexxau — AI PPE Compliance Monitoring",
     description:
       "Real-time hard hat and vest detection via your existing site cameras. Prevent OSHA fines and reduce workers' comp claims.",
-    images: ["/og-image.svg"],
+    images: ["/og-image.png"],
   },
 };
 
@@ -76,7 +78,7 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={`${inter.className} ${archivo.variable}`} suppressHydrationWarning>
         <SessionProviderWrapper>
           <BillingBanner />
           <ConditionalNavigation />

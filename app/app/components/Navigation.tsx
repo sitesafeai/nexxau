@@ -5,6 +5,7 @@ import { useAuth } from '../lib/use-auth';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { formatRoleLabel, isAdminRole, normalizeRole } from '../lib/roles';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 export default function Navigation() {
   const { data: session, status } = useSession();
@@ -45,7 +46,7 @@ export default function Navigation() {
           <div className="flex justify-between h-16">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <h1 className="text-xl font-bold text-white">Nexxau</h1>
+                <NexxauLogo size={26} />
               </div>
             </div>
             <div className="flex items-center">
@@ -66,8 +67,8 @@ export default function Navigation() {
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <Link href="/dashboard" className="text-xl font-bold text-white hover:text-blue-400">
-                Nexxau
+              <Link href="/dashboard" className="flex items-center hover:opacity-80 transition-opacity">
+                <NexxauLogo size={26} />
               </Link>
             </div>
             

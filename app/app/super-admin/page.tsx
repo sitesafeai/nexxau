@@ -70,6 +70,7 @@ import FalsePositivesTab from '@/app/components/FalsePositivesTab';
 import PilotProgramsSection from '@/app/components/super-admin/PilotProgramsSection';
 import HomePageBannerSettingsPanel from '@/app/components/admin/HomePageBannerSettingsPanel';
 import { ToastContainer, useToast } from '@/app/components/Toast';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 type ClassValue = string | false | null | undefined;
 const classNames = (...classes: ClassValue[]) => classes.filter(Boolean).join(' ');
 
@@ -2696,9 +2697,7 @@ function SuperAdminDashboardPageContent() {
       <div className="flex min-h-screen">
         <aside className="hidden lg:flex lg:w-72 lg:flex-col overflow-y-auto border-r border-slate-800/80 bg-slate-950/70 backdrop-blur lg:sticky lg:top-0 lg:h-screen">
           <div className="flex h-20 items-center gap-3 border-b border-slate-800/60 px-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/20 text-blue-300">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <NexxauTile size={48} />
             <div>
               <p className="text-xs uppercase tracking-wider text-slate-400">Nexxau</p>
               <h1 className="text-lg font-semibold text-white">Global Control Tower</h1>

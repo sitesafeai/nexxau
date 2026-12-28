@@ -7,6 +7,7 @@ import RoleBadge from './RoleBadge';
 import { UserRole } from '../lib/permissions';
 import { Home, Building2, LayoutDashboard, Settings, LogOut, User } from 'lucide-react';
 import { useState } from 'react';
+import NexxauLogo, { NexxauTile, NexxauWordmark } from '@/app/components/brand/NexxauLogo';
 
 export default function DashboardHeader() {
   const { data: session } = useSession();
@@ -35,9 +36,7 @@ export default function DashboardHeader() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
-            <div className="text-2xl font-bold bg-gradient-to-r from-blue-500 to-blue-600 bg-clip-text text-transparent">
-              Nexxau
-            </div>
+            <NexxauLogo size={28} />
           </Link>
 
           {/* Navigation Links */}
