@@ -5420,6 +5420,15 @@ function SettingsPage({ currentUser }: { currentUser: any }) {
     name: currentUser?.name || '',
     email: currentUser?.email || '',
   });
+  // currentUser often arrives after first render; fill the form once it does (unless the
+  // user already started typing). Without this, Name/Email showed blank and Save could wipe them.
+  useEffect(() => {
+    if (!currentUser) return;
+    setFormData((prev) => ({
+      name: prev.name || currentUser.name || '',
+      email: prev.email || currentUser.email || '',
+    }));
+  }, [currentUser?.name, currentUser?.email]);
 
   // Password change state
   const [pwData, setPwData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
