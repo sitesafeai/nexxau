@@ -80,15 +80,6 @@ export default function Navigation() {
                 Dashboard
               </Link>
               
-              {checkRole(['ADMIN', 'SITE_ADMIN']) && (
-                <Link
-                  href="/workflow"
-                  className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium"
-                >
-                  Workflow
-                </Link>
-              )}
-              
               {checkRole(['ADMIN', 'SITE_ADMIN', 'SUPERVISOR', 'WORKER']) && (
                 <Link
                   href="/dashboard/object-detection"
@@ -163,16 +154,6 @@ export default function Navigation() {
             >
               Dashboard
             </Link>
-            
-            {checkRole(['ADMIN', 'SITE_ADMIN']) && (
-              <Link
-                href="/workflow"
-                className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Workflow
-              </Link>
-            )}
             
             {checkRole(['ADMIN', 'SITE_ADMIN', 'SUPERVISOR', 'WORKER']) && (
               <Link
