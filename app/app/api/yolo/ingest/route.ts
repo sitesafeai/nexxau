@@ -21,6 +21,7 @@ import { emitAlertCreated } from '@/app/lib/alert-events';
 import { isCompliancePass } from '@/app/lib/detection-classes';
 import { isDetectionInZone, zonesFromCameraMetadata } from '@/app/lib/zones';
 import { sendEmailAlert } from '@/lib/notifications';
+import { sendAlertSms } from '@/app/lib/sms-telnyx';
 import { signedSnapshotUrl } from '@/app/lib/snapshot-token';
 
 const INTERNAL_TOKEN = process.env.INTERNAL_SERVICE_TOKEN ?? '';
@@ -347,6 +348,19 @@ export async function POST(req: NextRequest) {
       );
     } else {
       console.log(`[ingest] ⚠️  No email recipients for rule ${rule.id} — ALERT_EMAIL not set in Railway env vars, and rule has no emailRecipients. Skipping email.`);
+    }
+
+    // SMS (Telnyx). Only when the rule has "Send SMS" on, and only to numbers that opted in
+    // themselves (sendAlertSms filters by SmsConsent). No-op until TELNYX_* env vars are set.
+    if ((rule as any).smsEnabled) {
+      sendAlertSms((rule as any).smsRecipients, {
+        violation:    targetClass,
+        worksiteName: camera.worksite?.name ?? 'your site',
+        cameraName:   camera.name,
+        at:           now,
+      })
+        .then((n) => n && console.log(`[ingest] 📱 ${n} alert SMS sent for rule ${rule.id}`))
+        .catch((err) => console.error(`[ingest] ❌ Alert SMS exception for rule ${rule.id}:`, err));
     }
   }
 
