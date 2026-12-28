@@ -65,6 +65,7 @@ model User {
   onboardingComplete Boolean              @default(false)
   timezone           String?              @default("America/New_York")
   role               UserRole             @default(WORKER)
+  cameraOfflineEmails Boolean            @default(true)
   accounts           Account[]
   sessions           Session[]
   company            Company?             @relation(fields: [companyId], references: [id])

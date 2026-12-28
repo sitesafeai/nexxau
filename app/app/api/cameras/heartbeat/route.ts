@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { writeAuditLog } from '@/app/lib/audit';
-import { workflowEngine } from '@/app/lib/workflows/workflow-engine';
+import { notifyCameraOffline, notifyCameraOnline } from '@/app/lib/camera-offline-email';
 import { setDetectorStatus } from '@/app/lib/detector-status';
 
 const INTERNAL_TOKEN = process.env.INTERNAL_SERVICE_TOKEN ?? '';
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: { camera_ids?: string[]; camera_id?: string; service?: unknown };
+  let body: { camera_ids?: string[]; camera_id?: string; service?: unknown; sweep?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -42,11 +42,18 @@ export async function POST(req: NextRequest) {
     ? [body.camera_id]
     : [];
 
+  const now = new Date();
+
+  // {sweep: true} with no camera ids: the detector's once-a-minute check-in. Just look for
+  // cameras that went quiet. This is what catches a site whose ONLY camera died.
+  if (!ids.length && body.sweep === true) {
+    const flipped = await sweepOfflineCameras(now, []);
+    return NextResponse.json({ ok: true, sweep: true, offline: flipped });
+  }
+
   if (!ids.length) {
     return NextResponse.json({ error: 'No camera IDs provided' }, { status: 400 });
   }
-
-  const now = new Date();
 
   // Only act on camera IDs that actually exist in the DB — grab current status for transition detection
   const existingCameras = await prisma.camera.findMany({
@@ -83,6 +90,8 @@ export async function POST(req: NextRequest) {
 
   // Log CAMERA_ONLINE transitions (fire-and-forget)
   for (const cam of comingOnline) {
+    notifyCameraOnline({ id: cam.id, name: cam.name ?? null, worksiteId: cam.worksiteId ?? null })
+      .catch((e: any) => console.warn('[heartbeat] back-online email failed:', e?.message));
     writeAuditLog({
       action: 'CAMERA_ONLINE',
       entity: 'CAMERA',
@@ -95,66 +104,13 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
   }
 
-  // Detect cameras that have gone offline — any camera in the same worksites
-  // whose last CameraHealth entry is ONLINE but older than 90 s (3 missed heartbeats).
-  const worksiteIds = [...new Set(existingCameras.map((c) => c.worksiteId).filter(Boolean))] as string[];
-  if (worksiteIds.length) {
-    const staleThreshold = new Date(now.getTime() - 90_000);
-    const staleCameras = await prisma.camera.findMany({
-      where: {
-        worksiteId: { in: worksiteIds },
-        id: { notIn: validIds },
-        status: 'online',
-      },
-      select: { id: true, name: true, worksiteId: true },
-    });
-
-    if (staleCameras.length) {
-      // Verify they actually have no recent heartbeat before marking offline
-      for (const cam of staleCameras) {
-        const latestHealth = await prisma.cameraHealth.findFirst({
-          where: { cameraId: cam.id },
-          orderBy: { lastCheck: 'desc' },
-          select: { lastCheck: true },
-        });
-        if (!latestHealth || latestHealth.lastCheck < staleThreshold) {
-          // Mark offline
-          await prisma.camera.update({
-            where: { id: cam.id },
-            data: { status: 'offline' },
-          }).catch(() => {});
-          await prisma.cameraHealth.create({
-            data: { cameraId: cam.id, status: 'OFFLINE', lastCheck: now },
-          }).catch(() => {});
-          writeAuditLog({
-            action: 'CAMERA_OFFLINE',
-            entity: 'CAMERA',
-            entityId: cam.id,
-            entityName: cam.name || cam.id,
-            worksiteId: cam.worksiteId,
-            severity: 'WARNING',
-            result: 'SUCCESS',
-            details: { lastSeen: latestHealth?.lastCheck?.toISOString() || null },
-          }).catch(() => {});
-
-          // Fire camera_offline workflows (fire-and-forget)
-          workflowEngine.processAlert({
-            id: `camera-offline-${cam.id}-${now.getTime()}`,
-            worksiteId: cam.worksiteId,
-            cameraId: cam.id,
-            title: `Camera Offline: ${cam.name || cam.id}`,
-            violationType: 'camera_offline',
-            severity: 'HIGH',
-            source: 'camera',
-            status: 'offline',
-            location: cam.name || cam.id,
-            createdAt: now,
-            metadata: { lastSeen: latestHealth?.lastCheck?.toISOString() || null },
-          }).catch((e: any) => console.error('[heartbeat] workflow trigger failed:', e?.message));
-        }
-      }
-    }
-  }
+  // Detect cameras that have gone offline: any camera still marked online whose last
+  // heartbeat is older than 90 s (3 missed). This used to only check cameras at the SAME
+  // worksites as the cameras in this heartbeat, so a 1-camera site could never be detected
+  // as offline (when its only camera dies, nothing from that site heartbeats any more).
+  // Now any heartbeat from any live camera checks every camera. Cameras that never sent a
+  // heartbeat (not managed by the detector) are skipped rather than flipped offline.
+  await sweepOfflineCameras(now, validIds);
 
   // Write a CameraHealth row per camera — one round-trip per camera, but typically
   // the YOLO service only manages a handful of cameras so this is fine.
@@ -197,4 +153,54 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: true, updated: validIds.length, at: now.toISOString() });
+}
+
+async function sweepOfflineCameras(now: Date, excludeIds: string[]): Promise<number> {
+  let flipped = 0;
+  const staleThreshold = new Date(now.getTime() - 90_000);
+  const staleCameras = await prisma.camera.findMany({
+    where: {
+      id: { notIn: excludeIds },
+      status: 'online',
+    },
+    select: { id: true, name: true, worksiteId: true },
+  });
+  
+  if (staleCameras.length) {
+    // Verify they actually have no recent heartbeat before marking offline
+    for (const cam of staleCameras) {
+      const latestHealth = await prisma.cameraHealth.findFirst({
+        where: { cameraId: cam.id },
+        orderBy: { lastCheck: 'desc' },
+        select: { lastCheck: true },
+      });
+      if (latestHealth && latestHealth.lastCheck < staleThreshold) {
+        // Mark offline
+        flipped++;
+        await prisma.camera.update({
+          where: { id: cam.id },
+          data: { status: 'offline' },
+        }).catch(() => {});
+        await prisma.cameraHealth.create({
+          data: { cameraId: cam.id, status: 'OFFLINE', lastCheck: now },
+        }).catch(() => {});
+        writeAuditLog({
+          action: 'CAMERA_OFFLINE',
+          entity: 'CAMERA',
+          entityId: cam.id,
+          entityName: cam.name || cam.id,
+          worksiteId: cam.worksiteId,
+          severity: 'WARNING',
+          result: 'SUCCESS',
+          details: { lastSeen: latestHealth?.lastCheck?.toISOString() || null },
+        }).catch(() => {});
+  
+        // Email site admins/supervisors (fire-and-forget). Replaces the old workflow
+        // engine call, which never worked (the Workflow table lacks its columns).
+        notifyCameraOffline(cam, latestHealth?.lastCheck ?? null)
+          .catch((e: any) => console.warn('[heartbeat] offline email failed:', e?.message));
+      }
+    }
+  }
+  return flipped;
 }

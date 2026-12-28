@@ -570,6 +570,25 @@ def send_heartbeat(camera_ids: list[str]):
     except Exception as e:
         logger.warning(f'[heartbeat] error: {e}')
 
+def send_offline_sweep():
+    """Ask the app to check for cameras that stopped sending (every CAMERA_POLL_SEC).
+
+    Per-camera heartbeats only fire while frames arrive, so if the ONLY live camera dies,
+    no heartbeat reaches the app and nothing would ever mark it offline or email the site.
+    This ping carries no camera ids and doesn't depend on any camera being up.
+    """
+    try:
+        r = requests.post(
+            f'{BACKEND_URL}/api/cameras/heartbeat',
+            headers={**HEADERS, 'Content-Type': 'application/json'},
+            json={'sweep': True, 'service': MODEL_INFO},
+            timeout=10,
+        )
+        if r.status_code != 200:
+            logger.warning(f'[sweep] {r.status_code}')
+    except Exception as e:
+        logger.warning(f'[sweep] error: {e}')
+
 def main():
     logger.info('=== Nexxau Detection Service Starting ===')
     logger.info(f'Backend:    {BACKEND_URL}')
@@ -662,6 +681,7 @@ def main():
             logger.info(f'[main] Started thread for camera: {camera["name"]}')
 
         logger.info(f'[main] Active camera threads: {len(active_threads)}')
+        send_offline_sweep()
         time.sleep(CAMERA_POLL_SEC)
 
 if __name__ == '__main__':
