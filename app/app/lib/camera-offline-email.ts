@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { sendResendHtml, isResendConfigured } from './resend-mail';
+import { writeAuditLog } from './audit';
 
 // "Camera went offline" / "back online" emails.
 // Who gets them: that worksite's ADMINs and SUPERVISORs, plus the company's COMPANY_ADMINs,
@@ -8,7 +9,6 @@ import { sendResendHtml, isResendConfigured } from './resend-mail';
 
 const db = prisma as any;
 const APP = (process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://nexxau.com').replace(/\/$/, '');
-const RESEND_EVERY_MS = 30 * 60_000; // a flapping camera emails at most once per 30 min
 
 type Cam = { id: string; name: string | null; worksiteId: string | null };
 
@@ -38,45 +38,74 @@ function wrap(title: string, body: string, color: string) {
   <p style="font-size:12px;color:#64748b">Nexxau Safety Monitoring. You get this because you manage this site. Turn these emails off in Settings → Camera Status Emails.</p></div>`;
 }
 
+// Which email went out last for this camera is tracked as AuditLog rows, NOT in
+// Camera.metadata: every heartbeat rewrites metadata (lastSeenAt) a few times a minute,
+// which raced with and wiped/restored the old "offlineEmailAt" marker.
+const OFFLINE_EMAIL = 'CAMERA_OFFLINE_EMAIL';
+const ONLINE_EMAIL = 'CAMERA_ONLINE_EMAIL';
+const MAX_OFFLINE_EMAILS_PER_HOUR = 4; // a badly flapping camera stops emailing after 4/hour
+
+async function lastStatusEmail(cameraId: string): Promise<'offline' | 'online' | null> {
+  const row = await db.auditLog.findFirst({
+    where: { entityId: cameraId, action: { in: [OFFLINE_EMAIL, ONLINE_EMAIL] } },
+    orderBy: { createdAt: 'desc' },
+    select: { action: true },
+  });
+  return row ? (row.action === OFFLINE_EMAIL ? 'offline' : 'online') : null;
+}
+
+// Resend's free plan allows 2 requests/second; a violation email often goes out in the
+// same second as a status change. Retry a couple of times instead of dropping it.
+async function sendWithRetry(opts: Parameters<typeof sendResendHtml>[0]) {
+  let res = await sendResendHtml(opts);
+  for (let i = 0; i < 2 && !res.success; i++) {
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    res = await sendResendHtml(opts);
+  }
+  return res;
+}
+
+async function logEmail(cam: Cam, action: string, to: string[]) {
+  await writeAuditLog({
+    action, entity: 'CAMERA', entityId: cam.id, entityName: cam.name, worksiteId: cam.worksiteId,
+    severity: 'INFO', result: 'SUCCESS', details: { recipients: to.length },
+  });
+}
+
 export async function notifyCameraOffline(cam: Cam, lastSeen: Date | null) {
   if (!cam.worksiteId || !isResendConfigured()) return;
-  const full = await prisma.camera.findUnique({ where: { id: cam.id }, select: { metadata: true } });
-  const meta = ((full?.metadata as any) ?? {}) as Record<string, any>;
-  const last = meta.offlineEmailAt ? new Date(meta.offlineEmailAt).getTime() : 0;
-  if (Date.now() - last < RESEND_EVERY_MS) return;
+  if ((await lastStatusEmail(cam.id)) === 'offline') return; // already told them it's down
+  const sentLastHour = await db.auditLog.count({
+    where: { entityId: cam.id, action: OFFLINE_EMAIL, createdAt: { gt: new Date(Date.now() - 60 * 60_000) } },
+  });
+  if (sentLastHour >= MAX_OFFLINE_EMAILS_PER_HOUR) return;
 
   const { emails, siteName } = await recipientsFor(cam.worksiteId);
   if (emails.length === 0) return;
   const name = cam.name || 'A camera';
   const seen = lastSeen ? lastSeen.toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' }) + ' ET' : 'unknown';
-  const res = await sendResendHtml({
+  const res = await sendWithRetry({
     to: emails,
     subject: `Camera offline: ${name} at ${siteName}`,
     html: wrap(`${name} is offline`, `<p><b>${name}</b> at <b>${siteName}</b> stopped sending video. Nexxau is <b>not monitoring</b> this camera until it comes back.</p>
       <p>Last seen: ${seen}</p>
       <p>Common causes: site internet or power went out, the on-site device lost power, or the camera was unplugged or moved.</p>`, '#dc2626'),
   });
-  if (res.success) {
-    await prisma.camera.update({ where: { id: cam.id }, data: { metadata: { ...meta, offlineEmailAt: new Date().toISOString() } } });
-  } else {
-    console.warn('[camera-offline-email] send failed:', res.error);
-  }
+  if (res.success) await logEmail(cam, OFFLINE_EMAIL, emails);
+  else console.warn('[camera-offline-email] offline send failed:', res.error);
 }
 
 export async function notifyCameraOnline(cam: Cam) {
   if (!cam.worksiteId || !isResendConfigured()) return;
-  const full = await prisma.camera.findUnique({ where: { id: cam.id }, select: { metadata: true } });
-  const meta = ((full?.metadata as any) ?? {}) as Record<string, any>;
-  if (!meta.offlineEmailAt) return; // only follow up if we told them it went down
+  if ((await lastStatusEmail(cam.id)) !== 'offline') return; // only follow up an offline email
   const { emails, siteName } = await recipientsFor(cam.worksiteId);
+  if (emails.length === 0) return;
   const name = cam.name || 'Your camera';
-  if (emails.length) {
-    await sendResendHtml({
-      to: emails,
-      subject: `Back online: ${name} at ${siteName}`,
-      html: wrap(`${name} is back online`, `<p><b>${name}</b> at <b>${siteName}</b> is sending video again. Monitoring has resumed.</p>`, '#16a34a'),
-    });
-  }
-  const { offlineEmailAt, ...rest } = meta;
-  await prisma.camera.update({ where: { id: cam.id }, data: { metadata: rest } });
+  const res = await sendWithRetry({
+    to: emails,
+    subject: `Back online: ${name} at ${siteName}`,
+    html: wrap(`${name} is back online`, `<p><b>${name}</b> at <b>${siteName}</b> is sending video again. Monitoring has resumed.</p>`, '#16a34a'),
+  });
+  if (res.success) await logEmail(cam, ONLINE_EMAIL, emails);
+  else console.warn('[camera-offline-email] online send failed:', res.error);
 }
