@@ -75,7 +75,10 @@ VEST_CLF_NEG_IDX = None
 # 1. Person gate — a box must look like a real person before anything is judged on it:
 #    detector confidence >= PERSON_JUDGE_CONF, at least PERSON_MIN_H_PX tall, taller than
 #    it is wide (h/w >= PERSON_MIN_ASPECT — standing/bending workers are; a hand or arm
-#    across the lens is not), and not clipped by PERSON_MAX_EDGES or more frame edges.
+#    across the lens is not), and not clipped by PERSON_MAX_EDGES or more frame edges
+#    (default 2: a body cut off in a corner — e.g. just legs on a couch at the edge of
+#    frame — can't be judged for a vest; a worker walking in from one side is judged
+#    once they're in, and persistence absorbs the delay).
 #    Rejected boxes are neither vest-judged nor reported as person_detected.
 #
 # 2. Persistence — a violation is posted only when, within the last PERSIST_WINDOW_SEC,
@@ -83,7 +86,10 @@ VEST_CLF_NEG_IDX = None
 #    PERSIST_MIN_SEC, AND in at least PERSIST_MIN_RATIO of the frames analysed in that
 #    window. One-frame flickers and sparse recurring misfires never alert; a worker
 #    without PPE who stays in view a couple of seconds (even half-occluded) does.
-#    Time-based, so it behaves the same at any VID_STRIDE.
+#    Time-based. If frames are analysed slower than the window allows (e.g. VID_STRIDE=60
+#    on a 30 fps source = one frame every ~2 s), the window stretches to fit PERSIST_HITS
+#    frames — otherwise 3 sightings 2 s apart could never fit in a 4 s window and nothing
+#    would ever alert.
 #    Applies only to the vtypes in PERSIST_VTYPES; compliant/info vtypes post as before.
 #
 # Rollback: PERSIST_HITS=1, PERSIST_MIN_SEC=0, PERSIST_MIN_RATIO=0 disable 2; PERSON_JUDGE_CONF=0,
@@ -91,7 +97,7 @@ VEST_CLF_NEG_IDX = None
 PERSON_JUDGE_CONF  = float(os.environ.get('PERSON_JUDGE_CONF', '0.50'))
 PERSON_MIN_H_PX    = int(os.environ.get('PERSON_MIN_H_PX', '48'))
 PERSON_MIN_ASPECT  = float(os.environ.get('PERSON_MIN_ASPECT', '0.8'))
-PERSON_MAX_EDGES   = int(os.environ.get('PERSON_MAX_EDGES', '3'))
+PERSON_MAX_EDGES   = int(os.environ.get('PERSON_MAX_EDGES', '2'))
 PERSON_EDGE_PX     = int(os.environ.get('PERSON_EDGE_PX', '3'))
 PERSIST_HITS       = max(1, int(os.environ.get('PERSIST_HITS', '3')))
 PERSIST_MIN_SEC    = float(os.environ.get('PERSIST_MIN_SEC', '2.0'))
@@ -124,6 +130,16 @@ def person_box_ok(box, conf, frame_w, frame_h):
     return True
 
 
+def effective_window(frame_times):
+    """PERSIST_WINDOW_SEC, stretched so PERSIST_HITS analysed frames always fit in it."""
+    recent = frame_times[-12:]
+    if len(recent) < 2:
+        return PERSIST_WINDOW_SEC
+    gaps = sorted(b - a for a, b in zip(recent, recent[1:]))
+    interval = gaps[len(gaps) // 2]           # median gap between analysed frames
+    return max(PERSIST_WINDOW_SEC, interval * PERSIST_HITS * 1.25)
+
+
 def persistence_passes(history, frame_times, vtype, now):
     """Record a sighting of vtype at time `now` and say whether it has persisted.
 
@@ -131,10 +147,11 @@ def persistence_passes(history, frame_times, vtype, now):
     frame_times: per-camera timestamps of every analysed frame, `now` included
                  (pruned by the caller) — the denominator for PERSIST_MIN_RATIO.
     """
-    hits = [t for t in history.get(vtype, []) if now - t <= PERSIST_WINDOW_SEC]
+    window = effective_window(frame_times)
+    hits = [t for t in history.get(vtype, []) if now - t <= window]
     hits.append(now)
     history[vtype] = hits
-    frames = sum(1 for t in frame_times if now - t <= PERSIST_WINDOW_SEC)
+    frames = sum(1 for t in frame_times if now - t <= window)
     ratio = len(hits) / max(frames, 1)
     return (len(hits) >= PERSIST_HITS
             and (hits[-1] - hits[0]) >= PERSIST_MIN_SEC
@@ -473,7 +490,7 @@ def run_camera(camera, model, stop_event):
                 # Guard 2 bookkeeping: every analysed frame counts toward the ratio,
                 # whether or not anything was seen in it.
                 persist_frames.append(now)
-                persist_frames[:] = [t for t in persist_frames if now - t <= PERSIST_WINDOW_SEC]
+                persist_frames[:] = [t for t in persist_frames if now - t <= 120]
 
                 violations = []
                 person_boxes = []          # fed to the vest classifier below
