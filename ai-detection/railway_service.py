@@ -67,6 +67,79 @@ PERSON_CONF       = float(os.environ.get('PERSON_CONFIDENCE', '0.25'))
 PERSON_DET        = None
 VEST_CLF_NEG_IDX = None
 
+# ── False-alarm guards (Dec 2026) ─────────────────────────────────────────────
+# Seen in testing: a hand held near the lens was boxed as a "person" at low confidence,
+# the vest classifier (correctly) found no vest in that crop, and a 94% "No Safety Vest"
+# alert went out from ONE frame. Two independent guards:
+#
+# 1. Person gate — a box must look like a real person before anything is judged on it:
+#    detector confidence >= PERSON_JUDGE_CONF, at least PERSON_MIN_H_PX tall, taller than
+#    it is wide (h/w >= PERSON_MIN_ASPECT — standing/bending workers are; a hand or arm
+#    across the lens is not), and not clipped by PERSON_MAX_EDGES or more frame edges.
+#    Rejected boxes are neither vest-judged nor reported as person_detected.
+#
+# 2. Persistence — a violation is posted only when, within the last PERSIST_WINDOW_SEC,
+#    it was seen in at least PERSIST_HITS analysed frames, spread over at least
+#    PERSIST_MIN_SEC, AND in at least PERSIST_MIN_RATIO of the frames analysed in that
+#    window. One-frame flickers and sparse recurring misfires never alert; a worker
+#    without PPE who stays in view a couple of seconds (even half-occluded) does.
+#    Time-based, so it behaves the same at any VID_STRIDE.
+#    Applies only to the vtypes in PERSIST_VTYPES; compliant/info vtypes post as before.
+#
+# Rollback: PERSIST_HITS=1, PERSIST_MIN_SEC=0, PERSIST_MIN_RATIO=0 disable 2; PERSON_JUDGE_CONF=0,
+# PERSON_MIN_H_PX=0, PERSON_MIN_ASPECT=0, PERSON_MAX_EDGES=5 disable 1.
+PERSON_JUDGE_CONF  = float(os.environ.get('PERSON_JUDGE_CONF', '0.50'))
+PERSON_MIN_H_PX    = int(os.environ.get('PERSON_MIN_H_PX', '48'))
+PERSON_MIN_ASPECT  = float(os.environ.get('PERSON_MIN_ASPECT', '0.8'))
+PERSON_MAX_EDGES   = int(os.environ.get('PERSON_MAX_EDGES', '3'))
+PERSON_EDGE_PX     = int(os.environ.get('PERSON_EDGE_PX', '3'))
+PERSIST_HITS       = max(1, int(os.environ.get('PERSIST_HITS', '3')))
+PERSIST_MIN_SEC    = float(os.environ.get('PERSIST_MIN_SEC', '2.0'))
+PERSIST_WINDOW_SEC = float(os.environ.get('PERSIST_WINDOW_SEC', '4.0'))
+PERSIST_MIN_RATIO  = float(os.environ.get('PERSIST_MIN_RATIO', '0.5'))
+PERSIST_VTYPES     = set(
+    v.strip() for v in os.environ.get(
+        'PERSIST_VTYPES', 'no_helmet,no_vest,no_gloves,no_goggles,no_mask,fall_detected'
+    ).split(',') if v.strip()
+)
+
+
+def person_box_ok(box, conf, frame_w, frame_h):
+    """True if a person box is plausible enough to judge PPE on (guard 1 above)."""
+    x1, y1, x2, y2 = box
+    w, h = x2 - x1, y2 - y1
+    if w <= 0 or h <= 0:
+        return False
+    if conf < PERSON_JUDGE_CONF:
+        return False
+    if h < PERSON_MIN_H_PX:
+        return False
+    if h / w < PERSON_MIN_ASPECT:
+        return False
+    if frame_w and frame_h:
+        e = PERSON_EDGE_PX
+        edges = (x1 <= e) + (y1 <= e) + (x2 >= frame_w - e) + (y2 >= frame_h - e)
+        if edges >= PERSON_MAX_EDGES:
+            return False
+    return True
+
+
+def persistence_passes(history, frame_times, vtype, now):
+    """Record a sighting of vtype at time `now` and say whether it has persisted.
+
+    history:     per-camera dict vtype -> sighting timestamps (mutated in place).
+    frame_times: per-camera timestamps of every analysed frame, `now` included
+                 (pruned by the caller) — the denominator for PERSIST_MIN_RATIO.
+    """
+    hits = [t for t in history.get(vtype, []) if now - t <= PERSIST_WINDOW_SEC]
+    hits.append(now)
+    history[vtype] = hits
+    frames = sum(1 for t in frame_times if now - t <= PERSIST_WINDOW_SEC)
+    ratio = len(hits) / max(frames, 1)
+    return (len(hits) >= PERSIST_HITS
+            and (hits[-1] - hits[0]) >= PERSIST_MIN_SEC
+            and ratio >= PERSIST_MIN_RATIO)
+
 HEADERS = {'Authorization': f'Bearer {SERVICE_TOKEN}'}
 
 # ── Model class map ───────────────────────────────────────────────────────────
@@ -367,6 +440,8 @@ def run_camera(camera, model, stop_event):
     logger.info(f'[{name}] Starting ultralytics streaming inference: {ingest_url}')
 
     last_heartbeat_at: float = 0  # track per-camera, only ping when frames actually arrive
+    persist_history = {}  # vtype -> recent sighting timestamps (guard 2), per camera
+    persist_frames = []   # timestamps of recently analysed frames (guard 2 denominator)
 
     while not stop_event.is_set():
         try:
@@ -395,10 +470,30 @@ def run_camera(camera, model, stop_event):
                 if boxes is None:
                     continue
 
+                # Guard 2 bookkeeping: every analysed frame counts toward the ratio,
+                # whether or not anything was seen in it.
+                persist_frames.append(now)
+                persist_frames[:] = [t for t in persist_frames if now - t <= PERSIST_WINDOW_SEC]
+
                 violations = []
                 person_boxes = []          # fed to the vest classifier below
+                persist_candidates = {}    # vtype -> best detection this frame (guarded vtypes)
                 two_stage = VEST_CLF is not None
                 person_from_coco = two_stage and PERSON_DET is not None and result.orig_img is not None
+                orig_img = result.orig_img
+                frame_h, frame_w = (orig_img.shape[:2] if orig_img is not None else (0, 0))
+
+                def emit(vtype, conf, bbox):
+                    """Post-now path for unguarded vtypes; guarded ones wait for persistence."""
+                    if vtype in PERSIST_VTYPES:
+                        best = persist_candidates.get(vtype)
+                        if best is None or conf > best['confidence']:
+                            persist_candidates[vtype] = {'type': vtype, 'confidence': round(conf, 3), 'bbox': bbox}
+                        return
+                    if is_on_cooldown(camera_id, vtype):
+                        return
+                    violations.append({'type': vtype, 'confidence': round(conf, 3), 'bbox': bbox})
+                    set_cooldown(camera_id, vtype)
 
                 for box in boxes:
                     class_id   = int(box.cls[0].cpu().numpy())
@@ -425,51 +520,54 @@ def run_camera(camera, model, stop_event):
                     # own (low-recall) Person boxes so we don't double-count.
                     if person_from_coco and vtype == 'person_detected':
                         continue
-                    if two_stage and vtype == 'person_detected':
-                        person_boxes.append([x1, y1, x2, y2])
+                    if vtype == 'person_detected':
+                        # Guard 1: implausible "people" (a hand at the lens) are dropped
+                        # entirely — not vest-judged, not reported.
+                        if not person_box_ok([x1, y1, x2, y2], confidence, frame_w, frame_h):
+                            continue
+                        if two_stage:
+                            person_boxes.append([x1, y1, x2, y2])
 
-                    if is_on_cooldown(camera_id, vtype):
-                        continue
-                    violations.append({
-                        'type':       vtype,
-                        'confidence': round(confidence, 3),
-                        'bbox':       [x1, y1, x2, y2],
-                    })
-                    set_cooldown(camera_id, vtype)
+                    emit(vtype, confidence, [x1, y1, x2, y2])
 
                 # ── Stage 1b: people from the COCO detector (PERSON_MODEL) ─────
                 if person_from_coco:
                     try:
-                        pr = PERSON_DET.predict(result.orig_img, conf=PERSON_CONF, imgsz=640,
+                        pr = PERSON_DET.predict(orig_img, conf=PERSON_CONF, imgsz=640,
                                                 classes=[0], verbose=False)[0]
                         for pb, pc in zip(pr.boxes.xyxy.cpu().numpy().tolist(),
                                           pr.boxes.conf.cpu().numpy().tolist()):
-                            person_boxes.append(pb)
-                            if 'person_detected' in SKIP_VTYPES or is_on_cooldown(camera_id, 'person_detected'):
+                            if not person_box_ok(pb, float(pc), frame_w, frame_h):
                                 continue
-                            violations.append({'type': 'person_detected',
-                                               'confidence': round(float(pc), 3), 'bbox': pb})
-                            set_cooldown(camera_id, 'person_detected')
+                            person_boxes.append(pb)
+                            if 'person_detected' in SKIP_VTYPES:
+                                continue
+                            emit('person_detected', float(pc), pb)
                     except Exception as e:
                         logger.warning(f'[person-det] inference failed this frame: {e}')
 
                 # ── Stage 2: judge vests from person crops ───────────────────
-                # Cooldown is applied AFTER classification, unlike stage 1, because the
-                # vtype isn't known until the classifier has run.
-                if two_stage and person_boxes and result.orig_img is not None:
-                    verdicts = classify_vest_crops(result.orig_img, person_boxes)
+                if two_stage and person_boxes and orig_img is not None:
+                    verdicts = classify_vest_crops(orig_img, person_boxes)
                     for pbox, verdict in zip(person_boxes, verdicts):
                         if verdict is None:
                             continue
                         vtype, vconf = verdict
-                        if vtype in SKIP_VTYPES or is_on_cooldown(camera_id, vtype):
+                        if vtype in SKIP_VTYPES:
                             continue
-                        violations.append({
-                            'type':       vtype,
-                            'confidence': round(vconf, 3),
-                            'bbox':       pbox,
-                        })
-                        set_cooldown(camera_id, vtype)
+                        emit(vtype, vconf, pbox)
+
+                # ── Guard 2: persistence for violation vtypes ─────────────────
+                # Each guarded vtype seen this frame is one sighting. Only post once it has
+                # been seen PERSIST_HITS times over >= PERSIST_MIN_SEC; the cooldown then
+                # stops repeats exactly as before.
+                for vtype, det in persist_candidates.items():
+                    if not persistence_passes(persist_history, persist_frames, vtype, now):
+                        continue
+                    if is_on_cooldown(camera_id, vtype):
+                        continue
+                    violations.append(det)
+                    set_cooldown(camera_id, vtype)
 
                 if violations:
                     # Capture the frame at moment of detection
@@ -530,6 +628,12 @@ def build_model_info(detector, detector_path):
         'person_detector': {'active': PERSON_DET is not None,
                             'model': PERSON_MODEL_NAME or None,
                             'confidence': PERSON_CONF},
+        'false_alarm_guards': {
+            'person_gate': {'min_conf': PERSON_JUDGE_CONF, 'min_h_px': PERSON_MIN_H_PX,
+                            'min_aspect_h_over_w': PERSON_MIN_ASPECT, 'max_edges': PERSON_MAX_EDGES},
+            'persistence': {'hits': PERSIST_HITS, 'min_sec': PERSIST_MIN_SEC,
+                            'window_sec': PERSIST_WINDOW_SEC, 'min_ratio': PERSIST_MIN_RATIO, 'vtypes': sorted(PERSIST_VTYPES)},
+        },
     }
     if VEST_CLF is not None:
         v_sha, v_mb = file_fingerprint(VEST_CLS_PATH)
@@ -600,6 +704,8 @@ def main():
     # not a model-quality problem.
     logger.info(f'Confidence: {CONFIDENCE} (env YOLO_CONFIDENCE, filters detections at the model call itself)')
     logger.info(f'Frame stride: analysing 1 of every {VID_STRIDE} frames (env VID_STRIDE)')
+    logger.info(f'Person gate: conf>={PERSON_JUDGE_CONF} h>={PERSON_MIN_H_PX}px h/w>={PERSON_MIN_ASPECT} edges<{PERSON_MAX_EDGES}')
+    logger.info(f'Persistence: {PERSIST_HITS} sightings over >={PERSIST_MIN_SEC}s within {PERSIST_WINDOW_SEC}s (>= {PERSIST_MIN_RATIO:.0%} of frames) for {sorted(PERSIST_VTYPES)}')
 
     if not SERVICE_TOKEN:
         logger.error('INTERNAL_SERVICE_TOKEN not set')
