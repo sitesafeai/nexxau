@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
 import { isOnCooldown, setCooldown } from '@/app/lib/cooldown';
+import { siteManagerEmails } from '@/app/lib/starter-rules';
 import { emitAlertCreated } from '@/app/lib/alert-events';
 import { isCompliancePass } from '@/app/lib/detection-classes';
 import { isDetectionInZone, zonesFromCameraMetadata } from '@/app/lib/zones';
@@ -316,9 +317,19 @@ export async function POST(req: NextRequest) {
     // Send email to rule's recipients + ALERT_EMAIL fallback.
     // ALERT_EMAIL env var is the catch-all for when no recipients are set on the rule
     // (also works around Resend's single-verified-address restriction in test mode).
-    const ruleRecipients = Array.isArray(rule.emailRecipients)
-      ? (rule.emailRecipients as string[]).filter(Boolean)
-      : [];
+    // Only when the rule has "Send email" on — this used to email recipients regardless
+    // of the toggle. Starter rules (lib/starter-rules.ts) also email the site's managers,
+    // looked up now so admins added later are included.
+    let ruleRecipients: string[] = [];
+    if (rule.emailEnabled) {
+      ruleRecipients = Array.isArray(rule.emailRecipients)
+        ? (rule.emailRecipients as string[]).filter(Boolean)
+        : [];
+      const settings = (rule.alertSettings as Record<string, any> | null) ?? {};
+      if (settings.emailToSiteManagers && camera.worksiteId) {
+        ruleRecipients = [...ruleRecipients, ...(await siteManagerEmails(camera.worksiteId).catch(() => []))];
+      }
+    }
     const fallbackEmail = process.env.ALERT_EMAIL?.trim();
     const allRecipients = fallbackEmail
       ? [...new Set([...ruleRecipients, fallbackEmail])]
@@ -327,7 +338,8 @@ export async function POST(req: NextRequest) {
     console.log(`[ingest] rule ${rule.id} matched — allRecipients: [${allRecipients.join(', ')}], ALERT_EMAIL env: ${process.env.ALERT_EMAIL ?? '(not set)'}`);
 
     if (allRecipients.length > 0) {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+      // Runtime vars, not NEXT_PUBLIC_APP_URL (inlined at build time, can be empty).
+      const appUrl = process.env.APP_URL || process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://nexxau.com';
       // Signed: the snapshot route requires login, which an email client can't do.
       const snapshotUrl = frame_data ? signedSnapshotUrl(alert.id, appUrl) : undefined;
       sendEmailAlert(allRecipients, {

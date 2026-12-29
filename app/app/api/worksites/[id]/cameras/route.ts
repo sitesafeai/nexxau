@@ -14,6 +14,7 @@ import { authOptions } from '@/app/lib/auth';
 import { normalizeRole } from '@/app/lib/roles';
 import { registerPublisherPath } from '@/app/lib/services/mediamtxClient';
 import { seedDefaultRules } from '@/app/lib/defaultRules';
+import { ensureStarterRules } from '@/app/lib/starter-rules';
 
 export const runtime = 'nodejs';
 
@@ -149,6 +150,15 @@ export async function POST(
 
     // Step 7b: Seed predefined detection rules
     await seedDefaultRules(camera.id, prisma);
+
+    // Step 7c: Real alert rules (No Hard Hat / No Safety Vest, emailing the site's managers)
+    // the first time this worksite gets a camera. Never block camera creation on it.
+    try {
+      const made = await ensureStarterRules(worksiteId, (session.user as any).id ?? null);
+      if (made.length) console.log(`[API /worksites/:id/cameras] [${requestId}] starter rules created: ${made.join(', ')}`);
+    } catch (e) {
+      console.error(`[API /worksites/:id/cameras] [${requestId}] starter rules failed:`, e);
+    }
 
     // Step 8: Link the camera to its MediaMTX path (= its id) and make sure that path
     // accepts a publisher. This used to register a PULL from the LAN address, which the
