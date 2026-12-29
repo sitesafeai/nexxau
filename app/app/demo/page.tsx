@@ -1,122 +1,157 @@
 import type { Metadata } from 'next';
-import { VideoCameraIcon, ExclamationTriangleIcon, ChartBarIcon } from '@heroicons/react/24/outline';
-import MarketingNavbar from '../components/MarketingNavbar';
 import Link from 'next/link';
+import MarketingNavbar from '../components/MarketingNavbar';
 
 export const metadata: Metadata = {
   title: 'See Nexxau in Action | Demo',
-  description: 'Watch example demonstrations of Nexxau safety monitoring: real-time detection, alert systems, and dashboard analytics.',
-  keywords: ['safety monitoring demo', 'PPE detection demo', 'construction safety demo'],
+  description:
+    'A 50-second look at Nexxau: AI on your existing site cameras spots missing hard hats and safety vests and emails your safety team a photo.',
+  keywords: ['safety monitoring demo', 'PPE detection demo', 'construction safety demo', 'hard hat detection'],
   openGraph: {
     title: 'See Nexxau in Action | Demo',
-    description: 'Watch example demonstrations of Nexxau safety monitoring: real-time detection, alert systems, and dashboard analytics.',
+    description:
+      'A 50-second look at Nexxau: AI on your existing site cameras spots missing hard hats and safety vests and emails your safety team a photo.',
     url: 'https://www.nexxau.com/demo',
+    images: ['/demo/poster.jpg'],
   },
   alternates: {
     canonical: 'https://www.nexxau.com/demo',
   },
 };
 
-export default function DemoPage() {
-  const demoFeatures = [
-    {
-      name: 'Example Detection',
-      description: 'Example of how our AI detects safety violations in real-time.',
-      icon: VideoCameraIcon,
-      color: 'bg-blue-500',
-      label: 'Sample Detection',
-    },
-    {
-      name: 'Sample Alert',
-      description: 'Example of how instant alerts are triggered and delivered to safety managers.',
-      icon: ExclamationTriangleIcon,
-      color: 'bg-red-500',
-      label: 'Mock Alert',
-    },
-    {
-      name: 'Mock Violation Log',
-      description: 'Example of the analytics and reporting dashboard.',
-      icon: ChartBarIcon,
-      color: 'bg-green-500',
-      label: 'Example Report',
-    },
-  ];
+// Everything shown here is the real product on sample footage (public PPE training
+// images), never a real customer's site. Keep the disclaimer next to anything that
+// shows people. Assets live in /public/demo and are cut from the demo video.
+const STEPS = [
+  {
+    n: '01',
+    title: 'Watch',
+    image: '/demo/detection.jpg',
+    alt: 'Nexxau camera view flagging three workers at an entry gate without hard hats',
+    heading: 'Every camera, checked around the clock',
+    body: 'Nexxau runs on the cameras you already have. It checks each feed every few seconds for hard hats and high-visibility vests, and only flags a violation once it has been seen for a few seconds, not on a single blurry frame.',
+  },
+  {
+    n: '02',
+    title: 'Alert',
+    image: '/demo/alert.jpg',
+    alt: 'Nexxau alert email on a phone showing the site, camera, time and a snapshot of the violation',
+    heading: 'A photo in your safety team’s inbox',
+    body: 'When someone is missing PPE, the site’s managers get an email with the site, the camera, the time and a snapshot with the violation boxed. One tap opens the dashboard.',
+  },
+  {
+    n: '03',
+    title: 'Record',
+    image: '/demo/log.jpg',
+    alt: 'Nexxau dashboard with live detections and a log of active violations',
+    heading: 'Every violation logged',
+    body: 'Detections and violations are saved per site and camera, so you have a record to review with your crews and to show owners and insurers.',
+  },
+];
 
+const TODAY = ['Hard hat detection', 'High-visibility vest detection', 'Email alerts with snapshot', 'Dashboard, violation log and reports', 'Camera offline / back online emails'];
+const NEXT = ['Restricted-area zones', 'Text-message (SMS) alerts'];
+
+export default function DemoPage() {
   return (
     <div className="min-h-screen bg-[#0a1628]">
       <MarketingNavbar variant="dark" />
 
       <main className="pt-20">
-        {/* Hero Section */}
-        <section className="py-20">
-          <div className="container mx-auto px-6 max-w-4xl text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              See Nexxau in Action
-            </h1>
-            <p className="text-xl text-[#8b9bb1] mb-8">
-              Example demonstrations of how Nexxau detects violations, sends alerts, and helps prevent accidents.
+        {/* Hero */}
+        <section className="pt-20 pb-12">
+          <div className="container mx-auto px-6 max-w-3xl text-center">
+            <h1 className="text-4xl md:text-5xl font-bold text-white mb-6">See Nexxau in action</h1>
+            <p className="text-xl text-[#8b9bb1]">
+              50 seconds: how Nexxau turns the cameras already on your site into a safety team that never looks away.
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link
-                href="/contact/sales"
-                className="px-6 py-3 bg-white text-[#0a1628] hover:bg-white/90 rounded-lg transition-colors font-semibold text-sm"
+          </div>
+        </section>
+
+        {/* Video */}
+        <section className="pb-20">
+          <div className="container mx-auto px-6 max-w-5xl">
+            <div className="rounded-2xl overflow-hidden border border-white/10 bg-black shadow-2xl">
+              <video
+                className="w-full h-auto block"
+                controls
+                playsInline
+                preload="metadata"
+                poster="/demo/poster.jpg"
               >
-                Schedule Live Demo
-              </Link>
+                <source src="/demo/nexxau-demo.mp4" type="video/mp4" />
+                Your browser can’t play this video. <a href="/demo/nexxau-demo.mp4">Download it here.</a>
+              </video>
             </div>
+            <p className="text-xs text-[#8b9bb1] text-center mt-3">
+              Sample footage from public PPE training data, not a real Nexxau customer site.
+            </p>
           </div>
         </section>
 
-        {/* Main Demo Example */}
+        {/* How it works */}
         <section className="py-20 bg-[#0d1f35]">
-          <div className="container mx-auto px-6 max-w-4xl">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-white mb-4">
-                Platform Overview
-              </h2>
-              <p className="text-lg text-[#8b9bb1]">
-                Example overview of how Nexxau works in construction environments.
-              </p>
-            </div>
-            <div className="relative rounded-2xl overflow-hidden bg-[#1e3a5f] border border-white/10 aspect-video flex items-center justify-center">
-              <div className="text-center">
-                <VideoCameraIcon className="h-16 w-16 text-blue-400 mx-auto mb-4" />
-                <p className="text-white font-semibold mb-2">Example Video Feed</p>
-                <p className="text-sm text-[#8b9bb1]">Mock camera feed showing detection capabilities</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Demo Features */}
-        <section className="py-20">
           <div className="container mx-auto px-6 max-w-6xl">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-white mb-4">Key Features</h2>
-              <p className="text-lg text-[#8b9bb1]">
-                Example demonstrations of each component of our safety monitoring system.
-              </p>
+            <div className="text-center mb-14">
+              <h2 className="text-3xl font-bold text-white mb-4">How it works</h2>
+              <p className="text-lg text-[#8b9bb1]">No new cameras. No changes to your network. A small device on site does the rest.</p>
             </div>
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-              {demoFeatures.map((feature) => (
-                <div key={feature.name} className="flex flex-col bg-[#1e3a5f] rounded-lg p-8 border border-white/10">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className={`${feature.color} p-3 rounded-lg`}>
-                      <feature.icon className="h-8 w-8 text-white" aria-hidden="true" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-white">{feature.name}</h3>
+            <div className="space-y-16">
+              {STEPS.map((s, i) => (
+                <div
+                  key={s.n}
+                  className={`grid grid-cols-1 lg:grid-cols-2 gap-10 items-center ${i % 2 === 1 ? 'lg:[&>*:first-child]:order-2' : ''}`}
+                >
+                  <div className="rounded-xl overflow-hidden border border-white/10 bg-black">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.image} alt={s.alt} className="w-full h-auto block" loading="lazy" />
                   </div>
-                  <p className="text-[#8b9bb1] mb-6">{feature.description}</p>
-                  
-                  <div className="relative rounded-xl overflow-hidden bg-[#0d1f35] border border-white/10 aspect-video flex items-center justify-center">
-                    <div className="text-center">
-                      <feature.icon className="h-12 w-12 text-blue-400 mx-auto mb-3" />
-                      <p className="text-white text-sm font-semibold mb-1">{feature.label}</p>
-                      <p className="text-xs text-[#8b9bb1]">Example visualization</p>
-                    </div>
+                  <div>
+                    <p className="text-sm font-semibold tracking-widest text-[#6b93ff] mb-3">
+                      {s.n} · {s.title.toUpperCase()}
+                    </p>
+                    <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">{s.heading}</h3>
+                    <p className="text-lg text-[#8b9bb1] leading-relaxed">{s.body}</p>
                   </div>
                 </div>
               ))}
+            </div>
+            <p className="text-xs text-[#8b9bb1] text-center mt-12">
+              Screens from the Nexxau product, shown on sample footage from public PPE training data.
+            </p>
+          </div>
+        </section>
+
+        {/* What it does today */}
+        <section className="py-20">
+          <div className="container mx-auto px-6 max-w-4xl">
+            <h2 className="text-3xl font-bold text-white mb-10 text-center">What you get today</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="rounded-xl border border-white/10 bg-[#1e3a5f]/40 p-6">
+                <p className="text-sm font-semibold tracking-widest text-green-400 mb-4">LIVE NOW</p>
+                <ul className="space-y-3">
+                  {TODAY.map((t) => (
+                    <li key={t} className="flex gap-3 text-white">
+                      <span className="text-green-400" aria-hidden="true">✓</span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#1e3a5f]/20 p-6">
+                <p className="text-sm font-semibold tracking-widest text-[#8b9bb1] mb-4">ON THE ROADMAP</p>
+                <ul className="space-y-3">
+                  {NEXT.map((t) => (
+                    <li key={t} className="flex gap-3 text-[#8b9bb1]">
+                      <span aria-hidden="true">○</span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm text-[#8b9bb1] mt-6">
+                  Nexxau detects PPE only. It does not use facial recognition or identify individuals.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -124,15 +159,15 @@ export default function DemoPage() {
         {/* CTA */}
         <section className="py-20 bg-[#0d1f35]">
           <div className="container mx-auto px-6 max-w-2xl text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">Ready for a Live Demo?</h2>
+            <h2 className="text-3xl font-bold text-white mb-4">Try it on your own site, free for 30 days</h2>
             <p className="text-lg text-[#8b9bb1] mb-8">
-              Schedule a personalized demo with our team and see how Nexxau can transform safety at your organization.
+              We set it up on one site with the cameras you already have. You see every alert and decide if it’s worth keeping.
             </p>
             <Link
               href="/contact/sales"
               className="inline-block px-6 py-3 bg-white text-[#0a1628] hover:bg-white/90 rounded-lg transition-colors font-semibold text-sm"
             >
-              Schedule Live Demo
+              Start a free pilot
             </Link>
           </div>
         </section>
