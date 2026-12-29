@@ -7,9 +7,6 @@ import { prisma } from './prisma';
 // Email goes to the site's managers, looked up when the alert fires (see
 // siteManagerEmails), so a new admin starts getting alerts without anyone editing the
 // rule. Customers can edit, pause or delete them like any other rule.
-//
-// Not the same thing as CameraRule / lib/defaultRules.ts — those rows are display-only
-// and nothing in the detection path reads them.
 
 const STARTERS = [
   { objectClass: 'no_helmet', name: 'No Hard Hat', description: 'A person is detected without a hard hat.' },

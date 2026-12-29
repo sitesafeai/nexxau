@@ -59,8 +59,13 @@ function buildHTMLEmail(p: AlertPayload): string {
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <div style="color:#ffffff;font-size:20px;font-weight:700;letter-spacing:-0.5px;">NEXXAU</div>
-                    <div style="color:#94a3b8;font-size:12px;margin-top:2px;">Safety Monitoring Platform</div>
+                    <table cellpadding="0" cellspacing="0"><tr>
+                      <td style="padding-right:10px;vertical-align:middle;"><img src="https://www.nexxau.com/email-mark.png" width="28" height="28" alt="" style="display:block;border:0;"></td>
+                      <td style="vertical-align:middle;">
+                        <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;">NEXXAU</div>
+                        <div style="color:#94a3b8;font-size:12px;margin-top:2px;">Safety Monitoring Platform</div>
+                      </td>
+                    </tr></table>
                   </td>
                   <td align="right">
                     <div style="background:#ef4444;color:#ffffff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;letter-spacing:0.5px;">🚨 ALERT</div>

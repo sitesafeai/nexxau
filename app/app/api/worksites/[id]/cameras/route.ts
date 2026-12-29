@@ -13,7 +13,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/lib/auth';
 import { normalizeRole } from '@/app/lib/roles';
 import { registerPublisherPath } from '@/app/lib/services/mediamtxClient';
-import { seedDefaultRules } from '@/app/lib/defaultRules';
 import { ensureStarterRules } from '@/app/lib/starter-rules';
 
 export const runtime = 'nodejs';
@@ -148,8 +147,6 @@ export async function POST(
 
     console.log(`[API /worksites/:id/cameras] [${requestId}] ✅ Camera created in DB: ${camera.id}`);
 
-    // Step 7b: Seed predefined detection rules
-    await seedDefaultRules(camera.id, prisma);
 
     // Step 7c: Real alert rules (No Hard Hat / No Safety Vest, emailing the site's managers)
     // the first time this worksite gets a camera. Never block camera creation on it.
